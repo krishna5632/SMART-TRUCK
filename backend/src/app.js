@@ -33,6 +33,25 @@ import testRouter from "./routes/test.route.js";
 app.use("/api/test", testRouter);
 
 
+import userRouter from './routes/user.route.js'
+app.use('/api/user',userRouter)
+
+import shipmentsRouter from './routes/shipments.route.js'
+app.use('/api/shipments', shipmentsRouter)
+
+
+
+import truckRouter from './routes/truck.route.js'
+app.use('/api/trucks', truckRouter)
+
+
+// optimization routes
+import optimizationRouter from './routes/optimization.route.js'
+app.use("/api/optimize", optimizationRouter);
+
+import bookingRouter from './routes/booking.route.js'
+app.use("/api/bookings", bookingRouter);
+
 export default app; 
  
 

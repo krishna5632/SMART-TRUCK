@@ -14,6 +14,7 @@ const truckSchema = new mongoose.Schema(
       unique: true
     },
 
+    /* ================= CAPACITY ================= */
     maxWeight: {
       type: Number,
       required: true
@@ -24,12 +25,35 @@ const truckSchema = new mongoose.Schema(
       required: true
     },
 
+    /* ================= TRUCK TYPE ================= */
+    truckType: {
+      type: String,
+      enum: [
+        "MINI_TRUCK",
+        "14FT_TRUCK",
+        "20FT_TRUCK",
+        "32FT_TRUCK",
+        "CONTAINER_TRUCK",
+        "REFRIGERATED_TRUCK",
+        "TANKER",
+        "TRAILER"
+      ],
+      required: true
+    },
+
+    /* ================= LOCATION ================= */
+    currentLocation: {
+      type: String,
+      required: true
+    },
+
     routeCoverage: [
       {
         type: String
       }
     ],
 
+    /* ================= COST & EMISSIONS ================= */
     costPerKm: {
       type: Number,
       required: true
@@ -40,12 +64,25 @@ const truckSchema = new mongoose.Schema(
       required: true
     },
 
-    available: {
-      type: Boolean,
-      default: true
+    /* ================= STATUS ================= */
+    status: {
+      type: String,
+      enum: ["AVAILABLE", "BOOKED", "EN_ROUTE"],
+      default: "AVAILABLE"
+    },
+
+    /* ================= ANALYTICS ================= */
+    totalTrips: {
+      type: Number,
+      default: 0
+    },
+
+    totalCo2Saved: {
+      type: Number,
+      default: 0
     }
   },
   { timestamps: true }
 );
 
-export default mongoose.model("Truck", truckSchema);
+export const Truck = mongoose.model("Truck", truckSchema);

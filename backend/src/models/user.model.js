@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import bcrypt from "bcryptjs";
+import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 
 const userSchema = new mongoose.Schema(
@@ -26,9 +26,47 @@ const userSchema = new mongoose.Schema(
       required: true
     },
 
-    companyName: {
-      type: String
+    profilePhoto: {
+      type: String, // image URL
+      default: null
     },
+
+    /* ================= WAREHOUSE DETAILS ================= */
+    warehouseDetails: {
+      companyName: {
+        type: String
+      },
+      managerName: {
+        type: String
+      },
+      location: {
+        type: String
+      }
+    },
+
+    /* ================= DEALER DETAILS ================= */
+  dealerDetails: {
+    truckTypes: {
+      type: [String],
+      enum: [
+        "MINI_TRUCK",
+        "14FT_TRUCK",
+        "20FT_TRUCK",
+        "32FT_TRUCK",
+        "CONTAINER_TRUCK",
+        "REFRIGERATED_TRUCK",
+        "TANKER",
+        "TRAILER"
+      ]
+    },
+    serviceAreas: [
+      {
+        type: String,
+        trim: true,
+        uppercase: true
+      }
+    ]
+  },
 
     refreshToken: {
       type: String
@@ -37,7 +75,7 @@ const userSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// password hash
+/* ================= PASSWORD HASH ================= */
 userSchema.pre("save", async function (next) {
   if (!this.isModified("password")) return next();
   this.password = await bcrypt.hash(this.password, 10);

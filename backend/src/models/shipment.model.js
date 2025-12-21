@@ -32,13 +32,31 @@ const shipmentSchema = new mongoose.Schema(
       type: Date
     },
 
+    /* ================= STATUS FLOW ================= */
     status: {
       type: String,
-      enum: ["CREATED", "MATCHED", "IN_TRANSIT", "DELIVERED"],
-      default: "CREATED"
+      enum: [
+        "PENDING",      // created    
+        "BOOKED",       // truck selected
+        "IN_TRANSIT",   // shipment moving
+        "DELIVERED"     // completed
+      ],
+      default: "PENDING"
     },
 
-    //  ADD THESE
+    /* ================= OPTIMIZATION RESULTS ================= */
+    optimizedOptions: [
+      {
+        truckId: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "Truck"
+        },
+        utilizationPercent: Number,
+        score: Number
+      }
+    ],
+
+    /* ================= BOOKING ================= */
     bookingId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Booking"
@@ -52,4 +70,4 @@ const shipmentSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export default mongoose.model("Shipment", shipmentSchema);
+export const Shipment = mongoose.model("Shipment", shipmentSchema);

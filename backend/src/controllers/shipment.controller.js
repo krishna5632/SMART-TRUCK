@@ -1,19 +1,11 @@
 import { Shipment } from "../models/shipment.model.js";
-import { Truck } from "../models/truck.model.js";
-import { Booking } from "../models/booking.model.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 
-/* ================= CREATE SHIPMENT (WAREHOUSE) ================= */
+/* ================= CREATE SHIPMENT ================= */
 const createShipment = asyncHandler(async (req, res) => {
-  const {
-    weight,
-    volume,
-    boxes,
-    destination,
-    deadline
-  } = req.body;
+  const { weight, volume, boxes, destination, deadline } = req.body;
 
   if (!weight || !volume || !boxes || !destination) {
     throw new ApiError(400, "All required fields must be provided");
@@ -25,7 +17,8 @@ const createShipment = asyncHandler(async (req, res) => {
     volume,
     boxes,
     destination,
-    deadline
+    deadline,
+    status: "PENDING"
   });
 
   return res
@@ -33,7 +26,7 @@ const createShipment = asyncHandler(async (req, res) => {
     .json(new ApiResponse(201, shipment, "Shipment created successfully"));
 });
 
-/* ================= GET MY SHIPMENTS (WAREHOUSE) ================= */
+/* ================= GET MY SHIPMENTS ================= */
 const getMyShipments = asyncHandler(async (req, res) => {
   const shipments = await Shipment.find({
     warehouseId: req.user._id
@@ -54,7 +47,6 @@ const getShipmentById = asyncHandler(async (req, res) => {
     throw new ApiError(404, "Shipment not found");
   }
 
-  // allow only owner warehouse
   if (shipment.warehouseId.toString() !== req.user._id.toString()) {
     throw new ApiError(403, "Unauthorized access");
   }
@@ -77,9 +69,8 @@ const updateShipment = asyncHandler(async (req, res) => {
     throw new ApiError(404, "Shipment not found or unauthorized");
   }
 
-  // Do not allow update once shipment is in transit
-  if (shipment.status !== "CREATED") {
-    throw new ApiError(400, "Shipment cannot be updated at this stage");
+  if (shipment.status !== "PENDING") {
+    throw new ApiError(400, "Shipment cannot be updated after optimization");
   }
 
   const updatedShipment = await Shipment.findByIdAndUpdate(
@@ -106,8 +97,8 @@ const deleteShipment = asyncHandler(async (req, res) => {
     throw new ApiError(404, "Shipment not found or unauthorized");
   }
 
-  if (shipment.status !== "CREATED") {
-    throw new ApiError(400, "Shipment cannot be deleted after booking");
+  if (shipment.status !== "PENDING") {
+    throw new ApiError(400, "Shipment cannot be deleted after optimization");
   }
 
   await shipment.deleteOne();
@@ -117,10 +108,61 @@ const deleteShipment = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, {}, "Shipment deleted"));
 });
 
+/* ================= MARK OPTIMIZED ================= */
+const markShipmentOptimized = asyncHandler(async (req, res) => {
+  const { shipmentId } = req.params;
+  const { optimizedOptions } = req.body;
+
+  const shipment = await Shipment.findOne({
+    _id: shipmentId,
+    warehouseId: req.user._id
+  });
+
+  if (!shipment) {
+    throw new ApiError(404, "Shipment not found");
+  }
+
+  shipment.optimizedOptions = optimizedOptions;
+  shipment.status = "OPTIMIZED";
+
+  await shipment.save();
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, shipment, "Shipment optimized successfully"));
+});
+
+/* ================= DASHBOARD METRICS ================= */
+const shipmentMetrics = asyncHandler(async (req, res) => {
+  const totalShipments = await Shipment.countDocuments({
+    warehouseId: req.user._id
+  });
+
+  const optimizedShipments = await Shipment.countDocuments({
+    warehouseId: req.user._id,
+    status: { $in: ["OPTIMIZED", "BOOKED", "IN_TRANSIT", "DELIVERED"] }
+  });
+
+  const optimizationPercentage =
+    totalShipments === 0
+      ? 0
+      : ((optimizedShipments / totalShipments) * 100).toFixed(2);
+
+  return res.status(200).json(
+    new ApiResponse(200, {
+      totalShipments,
+      optimizedShipments,
+      optimizationPercentage
+    })
+  );
+});
+
 export {
   createShipment,
   getMyShipments,
   getShipmentById,
   updateShipment,
-  deleteShipment
+  deleteShipment,
+  markShipmentOptimized,
+  shipmentMetrics
 };

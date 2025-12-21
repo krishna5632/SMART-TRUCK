@@ -11,10 +11,11 @@ export default defineConfig({
     proxy: {
       "/api/test": "http://localhost:4000",
       "/api/user": "http://localhost:4000",
-      "/api/resources": "http://localhost:4000",
-      "/api/tweet": "http://localhost:4000",
-      "/api/discussion": "http://localhost:4000",
-      "/api/comments": "http://localhost:4000"
+      "/api/shipments": "http://localhost:4000",
+      "/api/trucks": "http://localhost:4000",
+      "/api/optimization": "http://localhost:4000",
+      "/api/bookings": "http://localhost:4000",
+
     },
   },
 })
