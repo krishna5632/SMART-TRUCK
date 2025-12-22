@@ -1,4 +1,7 @@
+#### Alert- Enter valid city and contact number
+
 # SHIPMENT - Intelligent Logistics Optimization Platform
+
 
 A full-stack web application that intelligently optimizes warehouse shipments, truck utilization, and delivery outcomes. Connects warehouses (shippers) with dealers (truck owners) to enable efficient, cost-effective, and eco-friendly logistics.
 
