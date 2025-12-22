@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import axios from "../../utils/axios";
 import ShipmentCard from "../../component/warehouse/ShipmentCard";
 import Modal from "../../component/common/Modal";
 import AddShipmentForm from "../../component/warehouse/AddShipmentForm";
 import ShipmentDetailModal from "../../component/warehouse/ShipmentDetailModal";
+import gsap from "gsap";
 
 const ShipmentsPage = () => {
   const [shipments, setShipments] = useState([]);
@@ -12,6 +13,9 @@ const ShipmentsPage = () => {
   const [editingShipment, setEditingShipment] = useState(null);
   const [viewingShipmentId, setViewingShipmentId] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  const pageRef = useRef(null);
+  const gridRef = useRef(null);
 
   const fetchShipments = async () => {
     try {
@@ -26,18 +30,31 @@ const ShipmentsPage = () => {
     fetchShipments();
   }, []);
 
-  const handleDeleted = (id) => {
-    setShipments((prev) => prev.filter((s) => s._id !== id));
-  };
+  /* ================= PAGE FADE ================= */
+  useEffect(() => {
+    gsap.fromTo(
+      pageRef.current,
+      { opacity: 0 },
+      { opacity: 1, duration: 0.4 }
+    );
+  }, []);
 
-  const handleEdit = (shipment) => {
-    setEditingShipment(shipment);
-    setOpenAddShipment(true);
-  };
-
-  const handleView = (shipment) => {
-    setViewingShipmentId(shipment._id);
-  };
+  /* ================= STAGGER CARDS ================= */
+  useEffect(() => {
+    if (!loading && gridRef.current) {
+      gsap.fromTo(
+        gridRef.current.children,
+        { opacity: 0, y: 20 },
+        {
+          opacity: 1,
+          y: 0,
+          stagger: 0.08,
+          duration: 0.5,
+          ease: "power2.out"
+        }
+      );
+    }
+  }, [loading, shipments]);
 
   const filteredShipments = shipments.filter((s) =>
     s._id.toLowerCase().includes(search.toLowerCase()) ||
@@ -46,8 +63,7 @@ const ShipmentsPage = () => {
   );
 
   return (
-    <div className="space-y-6">
-
+    <div ref={pageRef} className="space-y-6">
       <div className="flex justify-between">
         <div>
           <h1 className="text-2xl font-bold">Shipments</h1>
@@ -76,14 +92,19 @@ const ShipmentsPage = () => {
       {loading ? (
         <p className="text-center">Loading...</p>
       ) : (
-        <div className="grid md:grid-cols-3 gap-6">
+        <div ref={gridRef} className="grid md:grid-cols-3 gap-6">
           {filteredShipments.map((shipment) => (
             <ShipmentCard
               key={shipment._id}
               shipment={shipment}
-              onDeleted={handleDeleted}
-              onEdit={handleEdit}
-              onView={handleView}
+              onDeleted={(id) =>
+                setShipments((prev) => prev.filter((s) => s._id !== id))
+              }
+              onEdit={(s) => {
+                setEditingShipment(s);
+                setOpenAddShipment(true);
+              }}
+              onView={(s) => setViewingShipmentId(s._id)}
             />
           ))}
         </div>

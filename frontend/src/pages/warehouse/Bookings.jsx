@@ -1,27 +1,55 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import axios from "../../utils/axios";
 import BookingCard from "../../component/warehouse/BookingCard";
+import Modal from "../../component/common/Modal";
+import BookingDetailModal from "../../component/warehouse/BookingDetailModal";
+import gsap from "gsap";
 
 const Bookings = () => {
   const [bookings, setBookings] = useState([]);
   const [search, setSearch] = useState("");
   const [type, setType] = useState("ALL");
   const [loading, setLoading] = useState(true);
+  const [viewBooking, setViewBooking] = useState(null);
+
+  const pageRef = useRef(null);
+  const gridRef = useRef(null);
+
+  useEffect(() => {
+    gsap.fromTo(
+      pageRef.current,
+      { opacity: 0 },
+      { opacity: 1, duration: 0.4 }
+    );
+  }, []);
 
   useEffect(() => {
     const fetchBookings = async () => {
       try {
         const res = await axios.get("/bookings");
         setBookings(res.data.data);
-      } catch (err) {
-        console.error("Failed to fetch bookings", err);
       } finally {
         setLoading(false);
       }
     };
-
     fetchBookings();
   }, []);
+
+  useEffect(() => {
+    if (!loading && gridRef.current) {
+      gsap.fromTo(
+        gridRef.current.children,
+        { opacity: 0, y: 20 },
+        {
+          opacity: 1,
+          y: 0,
+          stagger: 0.08,
+          duration: 0.45,
+          ease: "power2.out"
+        }
+      );
+    }
+  }, [loading, bookings]);
 
   const filteredBookings = bookings.filter((b) => {
     const matchSearch =
@@ -30,60 +58,58 @@ const Bookings = () => {
       b.dealerId?.name?.toLowerCase().includes(search.toLowerCase());
 
     const matchType = type === "ALL" || b.bookingType === type;
-
     return matchSearch && matchType;
   });
 
-  if (loading) {
-    return <p className="text-gray-500">Loading bookings...</p>;
-  }
+  if (loading) return <p>Loading bookings...</p>;
 
   return (
-    <div className="space-y-6">
+    <div ref={pageRef} className="space-y-6">
+      <h1 className="text-2xl font-bold">My Bookings</h1>
 
-      {/* HEADER */}
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">
-          My Bookings
-        </h1>
-        <p className="text-sm text-gray-500">
-          Track and manage all truck bookings
-        </p>
-      </div>
-
-      {/* FILTER BAR */}
-      <div className="bg-white border rounded-xl p-4 flex flex-wrap gap-4">
+      {/* FILTERS */}
+      <div className="flex gap-4">
         <input
-          type="text"
           placeholder="Search booking, dealer, truck"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-72 px-4 py-2 border rounded-lg text-sm"
+          className="px-4 py-2 border rounded-lg"
         />
 
         <select
           value={type}
           onChange={(e) => setType(e.target.value)}
-          className="px-4 py-2 border rounded-lg text-sm"
+          className="px-4 py-2 border rounded-lg"
         >
-          <option value="ALL">All Types</option>
+          <option value="ALL">All</option>
           <option value="FULL_TRUCK">Full Truck</option>
           <option value="POOLING">Pooled</option>
         </select>
       </div>
 
       {/* GRID */}
-      {filteredBookings.length > 0 ? (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredBookings.map((booking) => (
-            <BookingCard key={booking._id} booking={booking} />
-          ))}
-        </div>
-      ) : (
-        <p className="text-center text-sm text-gray-500 py-10">
-          No bookings found
-        </p>
-      )}
+      <div
+        ref={gridRef}
+        className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"
+      >
+        {filteredBookings.map((booking) => (
+          <BookingCard
+            key={booking._id}
+            booking={booking}
+            onView={(b) => setViewBooking(b)}
+          />
+        ))}
+      </div>
+
+      {/* MODAL */}
+      <Modal isOpen={!!viewBooking} onClose={() => setViewBooking(null)} blur>
+        {viewBooking && (
+          <BookingDetailModal
+            booking={viewBooking}
+            onClose={() => setViewBooking(null)}
+          />
+        )}
+      </Modal>
     </div>
   );
 };

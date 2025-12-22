@@ -14,7 +14,6 @@ const bookingSchema = new mongoose.Schema(
       required: true
     },
 
-    //  MULTIPLE SHIPMENTS (MULTI-WAREHOUSE)
     shipments: [
       {
         shipmentId: {
@@ -31,22 +30,10 @@ const bookingSchema = new mongoose.Schema(
       }
     ],
 
-    totalVolumeUsed: {
-      type: Number,
-      default: 0
-    },
+    totalVolumeUsed: { type: Number, default: 0 },
+    totalWeightUsed: { type: Number, default: 0 },
+    utilizationPercent: { type: Number, default: 0 },
 
-    totalWeightUsed: {
-      type: Number,
-      default: 0
-    },
-
-    utilizationPercent: {
-      type: Number,
-      default: 0
-    },
-
-    //  FULL TRUCK or POOLING
     bookingType: {
       type: String,
       enum: ["FULL_TRUCK", "POOLING"],
@@ -55,7 +42,7 @@ const bookingSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: ["OPEN", "IN_TRANSIT", "COMPLETED"],
+      enum: ["OPEN", "IN_TRANSIT", "COMPLETED", "REJECTED"],
       default: "OPEN"
     }
   },

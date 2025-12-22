@@ -7,32 +7,24 @@ const DealerNavbar = () => {
 
   const navClass = ({ isActive }) =>
     isActive
-      ? "text-black font-semibold text-sm"
-      : "text-gray-800 hover:text-black text-sm font-medium transition";
+      ? "text-gray-900 font-semibold"
+      : "text-gray-600 hover:text-gray-900 transition font-medium";
 
   return (
-    <nav
-      className="
-        w-full fixed top-0 z-50
-        bg-white/30
-        backdrop-blur-xl
-        border-b border-white/20
-        shadow-sm
-      "
-    >
+    <nav className="w-full fixed top-0 z-50 bg-white border-b border-gray-200">
       <div className="max-w-7xl mx-auto px-6">
         <div className="flex items-center justify-between h-16">
 
           {/* LOGO */}
           <Link
             to="/dealer/dashboard"
-            className="text-xl font-bold tracking-wide text-black"
+            className="text-lg font-bold tracking-tight text-gray-900"
           >
-            SHIPMENT | Dealer
+            SHIPMENT<span className="text-[#3f89f9]"> | Dealer</span>
           </Link>
 
           {/* LINKS */}
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-8 text-sm">
 
             <NavLink to="/dealer/dashboard" className={navClass}>
               Dashboard
@@ -54,19 +46,12 @@ const DealerNavbar = () => {
               Analytics
             </NavLink>
 
-            {/* LOGOUT BUTTON */}
+            {/* LOGOUT */}
             <button
               onClick={() => dispatch(logout())}
-              className="
-                px-5 py-2
-                text-sm font-medium
-                text-white
-                bg-black/90
-                backdrop-blur
-                rounded-lg
-                hover:bg-black
-                transition
-              "
+              className="px-4 py-2 rounded-md text-sm font-semibold
+                         bg-[#3f89f9] hover:bg-[#196aeb]
+                         transition text-white"
             >
               Logout
             </button>

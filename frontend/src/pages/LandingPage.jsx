@@ -1,198 +1,244 @@
 import { Link } from "react-router-dom";
-import {
-  motion,
-  useMotionValue,
-  useSpring,
-  useScroll,
-  useTransform,
-} from "framer-motion";
-import { useEffect } from "react";
+import { motion } from "framer-motion";
+import heroBg from "../assets/your-truck-bg.png";
+import subHeroBg from "../assets/hero-truck.jpeg";
 
-import warehouseImg from "../assets/Logistics-amico.svg";
-import routeImg from "../assets/route.svg";
-import analyticsImg from "../assets/analytics.svg";
-import landingBg from "../assets/LandingPagePhoto.jpeg";
+/* ================= MOTION PRESETS ================= */
+const fadeUp = {
+  hidden: { opacity: 0, y: 30 },
+  show: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.6, ease: "easeOut" }
+  }
+};
 
-/* ================= CURSOR WAVE ================= */
-function CursorWave() {
-  const mouseX = useMotionValue(0);
-  const mouseY = useMotionValue(0);
+const stagger = {
+  hidden: {},
+  show: {
+    transition: { staggerChildren: 0.15 }
+  }
+};
 
-  const x = useSpring(mouseX, { stiffness: 80, damping: 20 });
-  const y = useSpring(mouseY, { stiffness: 80, damping: 20 });
+const hoverLift = {
+  whileHover: {
+    y: -6,
+    boxShadow: "0 20px 40px rgba(0,0,0,0.12)"
+  }
+};
 
-  useEffect(() => {
-    if (window.innerWidth < 1024) return;
-
-    const move = (e) => {
-      mouseX.set(e.clientX - 200);
-      mouseY.set(e.clientY - 200);
-    };
-
-    window.addEventListener("mousemove", move);
-    return () => window.removeEventListener("mousemove", move);
-  }, [mouseX, mouseY]);
-
+export default function LandingPage() {
   return (
-    <motion.div
-      style={{ x, y }}
-      animate={{ scale: [0.6, 1.3, 1.8], opacity: [0.12, 0.06, 0] }}
-      transition={{ duration: 3, repeat: Infinity, ease: "easeOut" }}
-      className="pointer-events-none fixed top-0 left-0 w-[420px] h-[420px] rounded-full border border-white/20 z-10"
-    />
-  );
-}
+    <main className="w-full bg-[#f6f8fb] overflow-x-hidden">
 
-/* ================= LANDING ================= */
-export default function Landing() {
-  const { scrollY } = useScroll();
-  const textY = useTransform(scrollY, [0, 300], [0, -60]);
 
-  return (
-    <div
-      className="relative w-screen min-h-screen text-white overflow-x-hidden"
-      style={{
-        backgroundImage: `url(${landingBg})`,
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-        backgroundRepeat: "no-repeat",
-        backgroundAttachment: "fixed",
-      }}
-    >
-      {/* DARK OVERLAY */}
-      <div className="absolute inset-0 bg-black/40"></div>
-
-      {/* CURSOR WAVE */}
-      <div className="hidden lg:block">
-        <CursorWave />
-      </div>
 
       {/* ================= HERO ================= */}
-      <section className="relative z-20 min-h-screen flex items-center">
-        <motion.div
-          style={{ y: textY }}
-          className="max-w-7xl mx-auto px-6 w-full"
-        >
-          {/* CENTER CONTENT */}
-          <div className="text-center max-w-4xl mx-auto">
-            <h1 className="text-5xl lg:text-6xl font-bold leading-tight mb-6">
-              Smarter Truck Loading. <br />
-              Lower Costs. Lower Emissions.
-            </h1>
+      <section
+        className="min-h-screen flex items-center"
+        style={{ backgroundImage: `url(${heroBg})`, backgroundSize: "cover", backgroundPosition: "center" }}
+      >
+        <motion.div variants={stagger} initial="hidden" animate="show" className="max-w-6xl mx-auto px-6 text-center">
+          <motion.h1 variants={fadeUp} className="text-5xl md:text-6xl font-bold leading-tight">
+            <span className="text-[#6EA8FE]">Track</span> and{" "}
+            <span className="text-[#6EA8FE]">manage</span> your <br /> shipments with ease
+          </motion.h1>
 
-            <p className="text-white/85 text-lg mb-8">
-              An intelligent logistics platform that matches warehouse shipments
-              with best-fit trucks to maximize capacity utilization, reduce empty
-              runs, and cut CO₂ emissions
-            </p>
+          <motion.p variants={fadeUp} className="mt-6 text-black/60 max-w-2xl mx-auto">
+            SHIPMENT intelligently optimizes warehouse shipments, truck utilization, and delivery outcomes.
+          </motion.p>
 
-            <div className="flex justify-center gap-4 mb-16">
-              <Link
-                to="/register"
-                className="bg-black text-white px-8 py-4 rounded-xl font-medium hover:bg-gray-900"
-              >
-                Get Started
-              </Link>
-              <Link
-                to="/login"
-                className="px-8 py-4 rounded-xl border border-white/40 hover:bg-white/10"
-              >
-                View Demo
-              </Link>
-            </div>
-          </div>
+          <motion.div variants={fadeUp} className="mt-10 flex justify-center gap-4">
+            <Link to="/register" className="bg-black text-white px-8 py-4 rounded-xl">Get Started</Link>
+            <Link to="/demo" className="border px-8 py-4 rounded-xl">View Demo</Link>
+          </motion.div>
 
-          {/* STATS */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-16 max-w-6xl mx-auto text-center">
-            <Stat value="90%" label="Avg Truck Utilization" />
-            <Stat value="30%" label="Empty Run Reduction" />
-            <Stat value="25%" label="Fuel Cost Savings" />
-            <div>
-              <div className="text-4xl font-bold">🌱</div>
-              <p className="text-white/70 mt-2">Lower CO₂ Emissions</p>
-            </div>
-          </div>
+          <motion.div variants={stagger} className="mt-14 grid grid-cols-2 md:grid-cols-4 gap-6">
+            <Stat value="2.5x" label="Faster Matching" />
+            <Stat value="20%" label="Cost Reduction" />
+            <Stat value="90%" label="Utilization" />
+            <Stat value="CO₂↓" label="Lower Emissions" />
+          </motion.div>
         </motion.div>
       </section>
 
-      {/* ================= HOW IT WORKS ================= */}
-      <section className="relative z-20 py-28">
-        <div className="max-w-7xl mx-auto px-6">
-          <h2 className="text-4xl font-bold text-center mb-16">
-            How Shipment Works
+      {/* ================= WHY CHOOSE US ================= */}
+      <motion.section variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }} className="py-22 bg-white">
+        <div className="max-w-7xl mx-auto px-6 grid md:grid-cols-2 gap-16 items-center">
+
+          <div>
+            <p className="text-sm text-[#6EA8FE] font-medium mb-3">WHY CHOOSE US</p>
+            <h2 className="text-4xl font-semibold mb-6">
+              Your Trusted Partner for <br /> Effortless Global Shipping
+            </h2>
+            <p className="text-black/60 mb-10 max-w-xl">
+              From booking to delivery, we simplify every step of the shipping process.
+            </p>
+
+            <div className="space-y-6">
+              <Feature title="Seamless Process" desc="Book, track, and manage shipments with just a few clicks." />
+              <Feature title="Dedicated Team" desc="Our logistics experts ensure smooth handling from pickup to delivery." />
+              <Feature title="24/7 Customer Support" desc="Get real-time updates and assistance whenever you need it." />
+            </div>
+          </div>
+
+          <div className="relative flex justify-center md:justify-end">
+            <div className="relative w-full max-w-[420px] h-[420px] sm:h-[480px] md:h-[620px] rounded-[28px] overflow-hidden">
+              <img src={subHeroBg} alt="Shipping" className="w-full h-full object-cover" />
+            </div>
+
+            <div className="hidden md:block absolute bottom-14 right-[320px] bg-white rounded-2xl shadow-xl p-6 w-80">
+              <p className="text-sm font-medium text-black/70 mb-2">Deliveries in Progress</p>
+              <div className="flex items-center gap-2 mb-4">
+                <p className="text-3xl font-semibold">82</p>
+                <span className="text-[#6EA8FE] text-sm font-medium">+14%</span>
+              </div>
+
+              <div className="flex items-end gap-3 h-24">
+                <div className="w-4 h-6 bg-[#1f2937] rounded-full" />
+                <div className="w-4 h-9 bg-[#1f2937] rounded-full" />
+                <div className="w-4 h-14 bg-[#1f2937] rounded-full" />
+                <div className="w-4 h-10 bg-[#6EA8FE] rounded-full" />
+                <div className="w-4 h-20 bg-[#6EA8FE] rounded-full" />
+                <div className="w-4 h-7 bg-[#1f2937] rounded-full" />
+                <div className="w-4 h-12 bg-[#6EA8FE] rounded-full" />
+                <div className="w-4 h-16 bg-[#6EA8FE] rounded-full" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </motion.section>
+
+      {/* ================= STREAMLINED SHIPPING (FIXED ALIGNMENT) ================= */}
+      <section className="py-32 bg-white">
+        <div className="max-w-6xl mx-auto px-6 text-center">
+
+          <h2 className="text-4xl md:text-5xl font-semibold mb-6">
+            Streamlined Shipping <br /> Through End-to-End Global Logistics
           </h2>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
-            <Feature
-              img={warehouseImg}
-              title="Upload Shipment"
-              desc="Enter shipment details easily."
-            />
-            <Feature
-              img={routeImg}
-              title="Smart Matching"
-              desc="AI finds the best-fit truck."
-            />
-            <Feature
-              img={analyticsImg}
-              title="Track & Analyze"
-              desc="Monitor cost & CO₂ savings."
-            />
+          <p className="text-black/60 max-w-2xl mx-auto mb-12">
+            SHIPMENT simplifies the entire supply chain — from pickup to global delivery.
+          </p>
+
+          <div className="flex flex-wrap justify-center gap-4 mb-20">
+            <FeaturePill text="Simplify your logistics with easy booking" />
+            <FeaturePill text="End-to-end support for every shipment" />
+            <FeaturePill text="Reliable & transparent at every stage" />
+          </div>
+
+          <div className="relative max-w-5xl mx-auto h-[260px] hidden md:block">
+            <svg viewBox="0 0 1000 260" className="absolute inset-0 w-full h-full">
+              <path
+                d="M80 190 C 350 40, 650 40, 920 190"
+                stroke="#CBD5E1"
+                strokeWidth="3"
+                strokeDasharray="6 6"
+                fill="none"
+              />
+            </svg>
+
+            <TimelineNode style={{ left: "8%", top: "120px" }} title="Pickup from Guangzhou" value="2 Packages, 16 Nov" />
+            <TimelineNode style={{ left: "50%", top: "60px", transform: "translateX(-50%)" }} title="Transit to Jogja" value="2 Packages, 18 Nov" active />
+            <TimelineNode style={{ right: "8%", top: "120px" }} title="Arrived at Dublin" value="2 Packages, 19 Nov" />
           </div>
         </div>
       </section>
 
-      {/* ================= CTA ================= */}
-      <section className="relative z-20 py-28 text-center">
-        <h2 className="text-4xl font-bold mb-6">
-          Optimize Logistics. Reduce Emissions.
-        </h2>
-
-        <p className="text-white/70 max-w-2xl mx-auto mb-10">
-          Join warehouses and truck dealers using Shipment to move smarter.
-        </p>
-
-        <Link
-          to="/register"
-          className="bg-white text-black px-10 py-4 rounded-xl font-semibold hover:bg-gray-200"
-        >
-          Start Free
-        </Link>
-      </section>
-
       {/* ================= FOOTER ================= */}
-      <footer className="relative z-20 bg-black/80 backdrop-blur-xl border-t border-white/10">
-        <div className="text-center py-6 text-xs text-white/60">
-          © 2025 Shipment. All rights reserved.
-        </div>
-      </footer>
+{/* ================= FOOTER (UPDATED) ================= */}
+<footer className="bg-[#0b1220] text-gray-300">
+  <div className="max-w-7xl mx-auto px-6 py-16 grid gap-10 sm:grid-cols-2 md:grid-cols-4">
+
+    {/* BRAND */}
+    <div>
+      <h4 className="text-white text-lg font-semibold mb-3">
+        SHIPMENT
+      </h4>
+      <p className="text-sm text-gray-400 leading-relaxed">
+        Smart logistics platform for optimized shipments, better truck
+        utilization, and lower carbon emissions.
+      </p>
     </div>
+
+    {/* PRODUCT */}
+    <div>
+      <h5 className="text-white font-medium mb-4">Product</h5>
+      <ul className="space-y-2 text-sm">
+        <li className="hover:text-white transition">Optimization</li>
+        <li className="hover:text-white transition">Tracking</li>
+        <li className="hover:text-white transition">Analytics</li>
+      </ul>
+    </div>
+
+    {/* COMPANY */}
+    <div>
+      <h5 className="text-white font-medium mb-4">Company</h5>
+      <ul className="space-y-2 text-sm">
+        <li className="hover:text-white transition">About</li>
+        <li className="hover:text-white transition">Careers</li>
+        <li className="hover:text-white transition">Contact</li>
+      </ul>
+    </div>
+
+    {/* LEGAL */}
+    <div>
+      <h5 className="text-white font-medium mb-4">Legal</h5>
+      <ul className="space-y-2 text-sm">
+        <li className="hover:text-white transition">Privacy Policy</li>
+        <li className="hover:text-white transition">Terms & Conditions</li>
+      </ul>
+    </div>
+  </div>
+
+  {/* BOTTOM BAR */}
+  <div className="border-t border-white/10 py-4 text-center text-sm text-gray-400">
+    © {new Date().getFullYear()} SHIPMENT. All rights reserved.
+  </div>
+</footer>
+
+    </main>
   );
 }
 
 /* ================= COMPONENTS ================= */
 
-function Feature({ img, title, desc }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 30 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-      viewport={{ once: true }}
-      className="bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl shadow-2xl p-8 text-center hover:-translate-y-2 transition"
-    >
-      <img src={img} alt={title} className="h-24 mx-auto mb-6 grayscale" />
-      <h3 className="text-lg font-semibold mb-2">{title}</h3>
-      <p className="text-white/70 text-sm">{desc}</p>
-    </motion.div>
-  );
-}
+const Stat = ({ value, label }) => (
+  <motion.div variants={fadeUp} {...hoverLift} className="bg-white rounded-xl p-6 border">
+    <p className="text-3xl font-semibold">{value}</p>
+    <p className="text-black/50 text-sm">{label}</p>
+  </motion.div>
+);
 
-function Stat({ value, label }) {
-  return (
+const Feature = ({ title, desc }) => (
+  <motion.div variants={fadeUp} {...hoverLift} className="flex gap-4">
+    <div className="w-10 h-10 rounded-lg bg-[#e6f0ff] flex items-center justify-center text-[#2563eb] font-semibold">✓</div>
     <div>
-      <div className="text-4xl font-bold">{value}</div>
-      <p className="text-white/70 mt-2">{label}</p>
+      <h4 className="font-medium">{title}</h4>
+      <p className="text-black/60 text-sm">{desc}</p>
     </div>
-  );
-}
+  </motion.div>
+);
+
+const FeaturePill = ({ text }) => (
+  <div className="flex items-center gap-2 px-5 py-3 border rounded-full text-sm text-black/70">
+    <span className="text-green-500">✓</span>{text}
+  </div>
+);
+
+const TimelineNode = ({ title, value, active, style }) => (
+  <div className="absolute flex flex-col items-center text-center w-[220px]" style={style}>
+    <div className={`w-20 h-20 rounded-full mb-6 ${active ? "bg-[#6EA8FE]" : "bg-[#0b1220]"}`} />
+    <p className="text-black/60">{title}</p>
+    <p className="font-semibold">{value}</p>
+  </div>
+);
+
+const FooterCol = ({ title, items }) => (
+  <div>
+    <h5 className="text-white font-medium mb-3">{title}</h5>
+    <ul className="space-y-2 text-sm">
+      {items.map(i => <li key={i}>{i}</li>)}
+    </ul>
+  </div>
+);

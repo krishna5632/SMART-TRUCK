@@ -59,7 +59,7 @@ const Trucks = () => {
 
         <button
           onClick={() => setOpenAddTruck(true)}
-          className="px-6 py-2 bg-black text-white rounded-lg"
+          className="px-6 py-2 bg-[#3f89f9] text-white rounded-lg"
         >
           + Add Truck
         </button>

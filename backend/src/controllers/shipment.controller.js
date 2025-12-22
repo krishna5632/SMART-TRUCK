@@ -2,14 +2,29 @@ import { Shipment } from "../models/shipment.model.js";
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
-
+import { getDistanceKm } from "../utils/map.js";
 /* ================= CREATE SHIPMENT ================= */
 const createShipment = asyncHandler(async (req, res) => {
-  const { weight, volume, boxes, destination, deadline } = req.body;
+  const {
+    weight,
+    volume,
+    boxes,
+    destination,
+    deadline,
+    description
+  } = req.body;
 
   if (!weight || !volume || !boxes || !destination) {
     throw new ApiError(400, "All required fields must be provided");
   }
+
+  const origin = req.user.warehouseDetails?.location;
+  if (!origin) {
+    throw new ApiError(400, "Warehouse location not found");
+  }
+
+  // ✅ Distance calculated ONCE
+  const distanceKm = await getDistanceKm(origin, destination);
 
   const shipment = await Shipment.create({
     warehouseId: req.user._id,
@@ -17,14 +32,17 @@ const createShipment = asyncHandler(async (req, res) => {
     volume,
     boxes,
     destination,
+    description,
     deadline,
+    distanceKm,
     status: "PENDING"
   });
 
-  return res
+  res
     .status(201)
     .json(new ApiResponse(201, shipment, "Shipment created successfully"));
 });
+
 
 /* ================= GET MY SHIPMENTS ================= */
 const getMyShipments = asyncHandler(async (req, res) => {
@@ -70,13 +88,16 @@ const updateShipment = asyncHandler(async (req, res) => {
   }
 
   if (shipment.status !== "PENDING") {
-    throw new ApiError(400, "Shipment cannot be updated after optimization");
+    throw new ApiError(
+      400,
+      "Shipment cannot be updated after booking or optimization"
+    );
   }
 
   const updatedShipment = await Shipment.findByIdAndUpdate(
     shipmentId,
-    req.body,
-    { new: true }
+    req.body, // description auto updates here
+    { new: true, runValidators: true }
   );
 
   return res
@@ -98,7 +119,10 @@ const deleteShipment = asyncHandler(async (req, res) => {
   }
 
   if (shipment.status !== "PENDING") {
-    throw new ApiError(400, "Shipment cannot be deleted after optimization");
+    throw new ApiError(
+      400,
+      "Shipment cannot be deleted after booking or optimization"
+    );
   }
 
   await shipment.deleteOne();
@@ -113,6 +137,10 @@ const markShipmentOptimized = asyncHandler(async (req, res) => {
   const { shipmentId } = req.params;
   const { optimizedOptions } = req.body;
 
+  if (!Array.isArray(optimizedOptions)) {
+    throw new ApiError(400, "Optimized options must be an array");
+  }
+
   const shipment = await Shipment.findOne({
     _id: shipmentId,
     warehouseId: req.user._id
@@ -123,7 +151,7 @@ const markShipmentOptimized = asyncHandler(async (req, res) => {
   }
 
   shipment.optimizedOptions = optimizedOptions;
-  shipment.status = "OPTIMIZED";
+  shipment.status = "BOOKED";
 
   await shipment.save();
 
@@ -140,7 +168,7 @@ const shipmentMetrics = asyncHandler(async (req, res) => {
 
   const optimizedShipments = await Shipment.countDocuments({
     warehouseId: req.user._id,
-    status: { $in: ["OPTIMIZED", "BOOKED", "IN_TRANSIT", "DELIVERED"] }
+    status: { $ne: "PENDING" }
   });
 
   const optimizationPercentage =

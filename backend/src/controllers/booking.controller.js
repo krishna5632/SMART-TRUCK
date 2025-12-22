@@ -5,41 +5,27 @@ import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 
-/* ======================================================
-   CREATE BOOKING (FULL TRUCK or POOLING)
-   Warehouse selects any optimized option
-====================================================== */
+/* ================= CREATE BOOKING ================= */
 const createBooking = asyncHandler(async (req, res) => {
   const { shipmentId } = req.params;
   const { optionType, truckId, bookingId } = req.body;
 
-  /* ---------- 1️⃣ Validate Shipment ---------- */
-  const shipment = await Shipment.findOne({
-    _id: shipmentId,
-    warehouseId: req.user._id
-  });
-
-  if (!shipment) {
-    throw new ApiError(404, "Shipment not found or unauthorized");
+  if (!optionType) {
+    throw new ApiError(400, "Booking type is required");
   }
 
-  // ✅ DO NOT LOCK ON OPTIMIZED
-  if (shipment.status === "BOOKED") {
-    throw new ApiError(400, "Shipment already booked");
+  const shipment = await Shipment.findById(shipmentId);
+  if (!shipment) throw new ApiError(404, "Shipment not found");
+
+  if (shipment.status !== "PENDING") {
+    throw new ApiError(400, "Shipment already requested or booked");
   }
 
-  if (shipment.status === "DELIVERED") {
-    throw new ApiError(400, "Shipment already delivered");
-  }
-
-  /* ======================================================
-     FULL TRUCK BOOKING
-  ===================================================== */
+  /* ================= FULL TRUCK ================= */
   if (optionType === "FULL_TRUCK") {
     const truck = await Truck.findById(truckId);
-
     if (!truck || truck.status !== "AVAILABLE") {
-      throw new ApiError(404, "Truck not available");
+      throw new ApiError(400, "Truck not available");
     }
 
     const booking = await Booking.create({
@@ -57,47 +43,31 @@ const createBooking = asyncHandler(async (req, res) => {
       ],
       totalVolumeUsed: shipment.volume,
       totalWeightUsed: shipment.weight,
-      utilizationPercent:
-        (shipment.volume / truck.maxVolume) * 100,
-      status: "IN_TRANSIT" // full truck starts immediately
+      utilizationPercent: (shipment.volume / truck.maxVolume) * 100,
+      status: "OPEN"
     });
 
-    // update truck
-    truck.status = "BOOKED";
-    truck.totalTrips += 1;
-    await truck.save();
-
-    // update shipment
-    shipment.status = "BOOKED";
+    shipment.status = "REQUESTED";
     shipment.bookingId = booking._id;
-    shipment.isPooled = false;
     await shipment.save();
 
     return res.status(201).json(
-      new ApiResponse(201, booking, "Full truck booked successfully")
+      new ApiResponse(201, booking, "Booking request sent to dealer")
     );
   }
 
-  /* ======================================================
-     POOLING BOOKING
-  ===================================================== */
+  /* ================= POOLING ================= */
   if (optionType === "POOLING") {
     const booking = await Booking.findById(bookingId).populate("truckId");
-
     if (!booking || booking.status !== "OPEN") {
       throw new ApiError(404, "Pooling booking not available");
     }
 
-    const truck = booking.truckId;
-
-    const remainingVolume =
-      truck.maxVolume - booking.totalVolumeUsed;
-
-    if (remainingVolume < shipment.volume) {
-      throw new ApiError(400, "Not enough capacity for pooling");
+    // 🔥🔥🔥 THIS IS THE FIX 🔥🔥🔥
+    if (booking.bookingType === "FULL_TRUCK") {
+      booking.bookingType = "POOLING";
     }
 
-    // add shipment to existing booking
     booking.shipments.push({
       shipmentId: shipment._id,
       warehouseId: shipment.warehouseId,
@@ -109,35 +79,22 @@ const createBooking = asyncHandler(async (req, res) => {
     booking.totalVolumeUsed += shipment.volume;
     booking.totalWeightUsed += shipment.weight;
 
-    booking.utilizationPercent =
-      (booking.totalVolumeUsed / truck.maxVolume) * 100;
-
-    // if truck becomes full → start trip
-    if (booking.totalVolumeUsed >= truck.maxVolume) {
-      booking.status = "IN_TRANSIT";
-      truck.status = "BOOKED";
-      truck.totalTrips += 1;
-      await truck.save();
-    }
-
     await booking.save();
 
-    shipment.status = "BOOKED";
-    shipment.bookingId = booking._id;
+    shipment.status = "REQUESTED";
     shipment.isPooled = true;
+    shipment.bookingId = booking._id;
     await shipment.save();
 
     return res.status(201).json(
-      new ApiResponse(201, booking, "Shipment pooled successfully")
+      new ApiResponse(201, booking, "Pooling request sent to dealer")
     );
   }
 
   throw new ApiError(400, "Invalid booking option");
 });
 
-/* ======================================================
-   GET BOOKINGS (Dealer / Warehouse)
-====================================================== */
+/* ================= GET BOOKINGS ================= */
 const getMyBookings = asyncHandler(async (req, res) => {
   const filter =
     req.user.role === "DEALER"
@@ -146,97 +103,59 @@ const getMyBookings = asyncHandler(async (req, res) => {
 
   const bookings = await Booking.find(filter)
     .populate("truckId")
-    .populate("dealerId", "name email")
+    .populate("shipments.warehouseId", "name email warehouseDetails")
     .populate("shipments.shipmentId")
     .sort({ createdAt: -1 });
 
-  return res.status(200).json(
-    new ApiResponse(200, bookings, "Bookings fetched")
-  );
+  res.status(200).json(new ApiResponse(200, bookings));
 });
 
-/* ======================================================
-   GET BOOKING BY ID (Dealer / Warehouse)
-====================================================== */
-const getBookingById = asyncHandler(async (req, res) => {
-  const { bookingId } = req.params;
-
-  const booking = await Booking.findById(bookingId)
-    .populate("truckId")
-    .populate("dealerId", "name email")
-    .populate("shipments.shipmentId");
-
-  if (!booking) {
-    throw new ApiError(404, "Booking not found");
-  }
-
-  // authorization
-  if (
-    req.user.role === "DEALER" &&
-    booking.dealerId._id.toString() !== req.user._id.toString()
-  ) {
-    throw new ApiError(403, "Unauthorized access");
-  }
-
-  if (
-    req.user.role === "WAREHOUSE" &&
-    !booking.shipments.some(
-      (s) => s.warehouseId.toString() === req.user._id.toString()
-    )
-  ) {
-    throw new ApiError(403, "Unauthorized access");
-  }
-
-  return res.status(200).json(
-    new ApiResponse(200, booking, "Booking fetched")
-  );
-});
-
-/* ======================================================
-   START TRIP (Dealer)
-====================================================== */
+/* ================= DEALER ACCEPT BOOKING ================= */
 const startTrip = asyncHandler(async (req, res) => {
-  const { bookingId } = req.params;
+  const booking = await Booking.findById(req.params.bookingId)
+    .populate("truckId");
 
-  const booking = await Booking.findOne({
-    _id: bookingId,
-    dealerId: req.user._id
-  }).populate("truckId");
+  if (!booking) throw new ApiError(404, "Booking not found");
 
-  if (!booking) {
-    throw new ApiError(404, "Booking not found");
+  if (booking.dealerId.toString() !== req.user._id.toString()) {
+    throw new ApiError(403, "Unauthorized");
+  }
+
+  if (booking.status !== "OPEN") {
+    throw new ApiError(400, "Booking not open");
   }
 
   booking.status = "IN_TRANSIT";
   booking.truckId.status = "EN_ROUTE";
+  booking.truckId.totalTrips += 1;
 
-  await booking.save();
   await booking.truckId.save();
+  await booking.save();
 
-  return res.status(200).json(
-    new ApiResponse(200, booking, "Trip started")
+  await Shipment.updateMany(
+    { bookingId: booking._id },
+    { status: "BOOKED" }
+  );
+
+  res.status(200).json(
+    new ApiResponse(200, booking, "Booking accepted, trip started")
   );
 });
 
-/* ======================================================
-   COMPLETE TRIP (Dealer)
-====================================================== */
+/* ================= COMPLETE TRIP ================= */
 const completeTrip = asyncHandler(async (req, res) => {
-  const { bookingId } = req.params;
-
   const booking = await Booking.findOne({
-    _id: bookingId,
-    dealerId: req.user._id
+    _id: req.params.bookingId,
+    dealerId: req.user._id,
+    status: "IN_TRANSIT"
   }).populate("truckId");
 
-  if (!booking) {
-    throw new ApiError(404, "Booking not found");
-  }
+  if (!booking) throw new ApiError(404, "Trip not found");
 
   booking.status = "COMPLETED";
-  booking.truckId.status = "AVAILABLE";
-
   await booking.save();
+
+  booking.truckId.status = "AVAILABLE";
   await booking.truckId.save();
 
   await Shipment.updateMany(
@@ -244,15 +163,46 @@ const completeTrip = asyncHandler(async (req, res) => {
     { status: "DELIVERED" }
   );
 
-  return res.status(200).json(
-    new ApiResponse(200, booking, "Trip completed")
+  res.status(200).json(
+    new ApiResponse(200, booking, "Trip completed successfully")
+  );
+});
+
+/* ================= REJECT BOOKING ================= */
+const rejectBooking = asyncHandler(async (req, res) => {
+  const booking = await Booking.findOne({
+    _id: req.params.bookingId,
+    dealerId: req.user._id,
+    status: "OPEN"
+  });
+
+  if (!booking) throw new ApiError(404, "Booking not found");
+
+  await Shipment.updateMany(
+    { bookingId: booking._id },
+    {
+      status: "PENDING",
+      bookingId: null,
+      isPooled: false
+    }
+  );
+
+  await Truck.findByIdAndUpdate(booking.truckId, {
+    status: "AVAILABLE"
+  });
+
+  booking.status = "REJECTED";
+  await booking.save();
+
+  res.status(200).json(
+    new ApiResponse(200, booking, "Booking rejected")
   );
 });
 
 export {
   createBooking,
   getMyBookings,
-  getBookingById,
   startTrip,
-  completeTrip
+  completeTrip,
+  rejectBooking
 };

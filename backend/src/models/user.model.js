@@ -20,6 +20,13 @@ const userSchema = new mongoose.Schema(
       required: true
     },
 
+    phone: {
+      type: String,
+      required: true,
+      unique: true,
+      match: [/^[6-9]\d{9}$/, "Invalid phone number"]
+    },
+
     role: {
       type: String,
       enum: ["WAREHOUSE", "DEALER"],
@@ -41,7 +48,8 @@ const userSchema = new mongoose.Schema(
       },
       location: {
         type: String
-      }
+      },
+
     },
 
     /* ================= DEALER DETAILS ================= */

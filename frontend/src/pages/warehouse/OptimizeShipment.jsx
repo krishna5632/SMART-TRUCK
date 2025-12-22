@@ -14,8 +14,10 @@ const OptimizeShipment = () => {
   useEffect(() => {
     const optimize = async () => {
       setLoading(true);
+
       const res = await axios.post(`/optimize/${id}`);
       setData(res.data.data);
+
       setLoading(false);
 
       gsap.fromTo(

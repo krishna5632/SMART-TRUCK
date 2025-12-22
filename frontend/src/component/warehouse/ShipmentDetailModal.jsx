@@ -35,11 +35,10 @@ const ShipmentDetailModal = ({ shipmentId, onClose }) => {
 
   return (
     <div className="w-full max-w-2xl bg-white border rounded-xl px-8 py-8">
+      {/* HEADER */}
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-xl font-semibold">Shipment Details</h2>
-        <button onClick={onClose}>
-          <X size={24} className="text-gray-500 hover:text-gray-700" />
-        </button>
+
       </div>
 
       {loading && (
@@ -52,20 +51,23 @@ const ShipmentDetailModal = ({ shipmentId, onClose }) => {
 
       {!loading && shipment && (
         <div className="space-y-6">
-          {/* Header Info */}
+
+          {/* ================= HEADER INFO ================= */}
           <div className="pb-6 border-b">
             <div className="flex justify-between items-start">
               <div>
                 <p className="text-xs text-gray-400">Shipment ID</p>
                 <h3 className="text-lg font-semibold">{shipment._id}</h3>
               </div>
-              <span className={`px-3 py-1 rounded-full text-xs font-medium ${statusStyles[shipment.status]}`}>
+              <span
+                className={`px-3 py-1 rounded-full text-xs font-medium ${statusStyles[shipment.status]}`}
+              >
                 {shipment.status.replace("_", " ")}
               </span>
             </div>
           </div>
 
-          {/* Main Details Grid */}
+          {/* ================= MAIN DETAILS ================= */}
           <div className="grid md:grid-cols-2 gap-6 text-sm">
             <div>
               <p className="text-gray-400 text-xs mb-1">Weight</p>
@@ -104,21 +106,43 @@ const ShipmentDetailModal = ({ shipmentId, onClose }) => {
             </div>
           </div>
 
-          {/* Optimized Options */}
-          {shipment.optimizedOptions && (
+          {/* ================= DESCRIPTION ================= */}
+          {shipment.description ? (
+            <div className="bg-gray-50 p-4 rounded-lg border">
+              <p className="text-xs text-gray-400 mb-1">
+                Shipment Description
+              </p>
+              <p className="text-sm text-gray-700 leading-relaxed">
+                {shipment.description}
+              </p>
+            </div>
+          ) : (
+            <div className="bg-gray-50 p-4 rounded-lg border text-sm text-gray-500 italic">
+              No description provided for this shipment.
+            </div>
+          )}
+
+          {/* ================= OPTIMIZATION DETAILS ================= */}
+          {shipment.optimizedOptions?.length > 0 && (
             <div className="bg-blue-50 p-4 rounded-lg">
-              <p className="text-sm font-semibold mb-3">Optimization Details</p>
+              <p className="text-sm font-semibold mb-3">
+                Optimization Details
+              </p>
               <div className="text-xs space-y-2">
                 {shipment.optimizedOptions.map((option, idx) => (
                   <div key={idx} className="bg-white p-2 rounded">
-                    <p className="font-medium">{option.trucking || "Unassigned"}</p>
+                    <p className="font-medium">
+                      Truck ID: {option.truckId || "Unassigned"}
+                    </p>
+                    <p>Utilization: {option.utilizationPercent}%</p>
+                    <p>Score: {option.score}</p>
                   </div>
                 ))}
               </div>
             </div>
           )}
 
-          {/* Close Button */}
+          {/* ================= FOOTER ================= */}
           <div className="pt-6 border-t flex justify-end">
             <button
               onClick={onClose}

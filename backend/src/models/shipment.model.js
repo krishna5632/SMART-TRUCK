@@ -8,6 +8,7 @@ const shipmentSchema = new mongoose.Schema(
       required: true
     },
 
+    /* ================= SHIPMENT DETAILS ================= */
     weight: {
       type: Number,
       required: true
@@ -25,7 +26,21 @@ const shipmentSchema = new mongoose.Schema(
 
     destination: {
       type: String,
+      required: true,
+      trim: true
+    },
+
+    // ✅ DISTANCE (CALCULATED BY GOOGLE MAPS API)
+    distanceKm: {
+      type: Number,
       required: true
+    },
+
+    // ✅ DESCRIPTION
+    description: {
+      type: String,
+      trim: true,
+      maxlength: 500
     },
 
     deadline: {
@@ -36,15 +51,16 @@ const shipmentSchema = new mongoose.Schema(
     status: {
       type: String,
       enum: [
-        "PENDING",      // created    
-        "BOOKED",       // truck selected
-        "IN_TRANSIT",   // shipment moving
-        "DELIVERED"     // completed
+        "PENDING",
+        "REQUESTED",   // ✅ NEW (important)
+        "BOOKED",
+        "IN_TRANSIT",
+        "DELIVERED"
       ],
       default: "PENDING"
     },
 
-    /* ================= OPTIMIZATION RESULTS ================= */
+    /* ================= OPTIMIZATION ================= */
     optimizedOptions: [
       {
         truckId: {

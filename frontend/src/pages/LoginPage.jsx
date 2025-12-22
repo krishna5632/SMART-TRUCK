@@ -1,16 +1,20 @@
 import { Chrome } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useDispatch } from "react-redux";
+import gsap from "gsap";
 
 import axios from "../utils/axios";
 import { loginSuccess } from "../component/context/authSlice.js";
 
-import bgImage from "../assets/landing-bg.png";
+import leftImage from "../assets/hero-truck.jpeg";
 
 const Login = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
+
+  const cardRef = useRef(null);
+  const formRef = useRef(null);
 
   const [formData, setFormData] = useState({
     email: "",
@@ -19,6 +23,34 @@ const Login = () => {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  /* ================= GSAP ANIMATION ================= */
+  useEffect(() => {
+    gsap.fromTo(
+      cardRef.current,
+      { opacity: 0, y: 30, scale: 0.96 },
+      {
+        opacity: 1,
+        y: 0,
+        scale: 1,
+        duration: 0.8,
+        ease: "power3.out"
+      }
+    );
+
+    gsap.fromTo(
+      formRef.current.children,
+      { opacity: 0, y: 16 },
+      {
+        opacity: 1,
+        y: 0,
+        duration: 0.6,
+        stagger: 0.1,
+        delay: 0.2,
+        ease: "power2.out"
+      }
+    );
+  }, []);
 
   /* ================= HANDLE CHANGE ================= */
   const handleChange = (e) => {
@@ -47,98 +79,123 @@ const Login = () => {
 
       const user = res.data.data.user;
 
-      // Save user in Redux
       dispatch(loginSuccess(user));
 
-      // Role-based redirect
       if (user.role === "WAREHOUSE") {
         navigate("/warehouse/dashboard");
       } else if (user.role === "DEALER") {
         navigate("/dealer/dashboard");
       }
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Login failed"
-      );
+      setError(err.response?.data?.message || "Login failed");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div
-      className="min-h-screen w-full bg-cover bg-center relative flex items-center justify-center px-6"
-      style={{ backgroundImage: `url(${bgImage})` }}
-    >
-      {/* Overlay */}
-      <div className="absolute inset-0 bg-black/40"></div>
+    <div className="min-h-screen flex items-center justify-center bg-[#f6f8fb] px-4">
+      {/* CARD */}
+      <div
+        ref={cardRef}
+        className="
+          w-full max-w-5xl
+          bg-white
+          rounded-3xl
+          shadow-xl
+          overflow-hidden
+          grid grid-cols-1 lg:grid-cols-2
+        "
+      >
+        {/* LEFT IMAGE */}
+        <div
+          className="hidden lg:flex relative bg-cover bg-center"
+          style={{ backgroundImage: `url(${leftImage})` }}
+        >
+          <div className="absolute inset-0 bg-gray-100/60" />
 
-      <div className="relative z-10 max-w-6xl w-full grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+          <div className="relative z-10 flex flex-col justify-center items-center text-center px-10 text-black w-full">
+            <h2 className="text-4xl font-bold leading-tight">
+              WELCOME TO <br />
+              <span className="text-[#6EA8FE]">SHIPMENT</span>
+            </h2>
 
-        {/* LEFT TEXT */}
-        <div className="hidden lg:block text-white">
-          <h1 className="text-5xl font-bold leading-tight mb-6">
-            MOVE SMART. <br />
-            SHIP BETTER.
-          </h1>
-          <p className="text-lg text-white/80 max-w-md mb-6">
-            Shipment helps warehouses and dealers optimize logistics,
-            reduce costs, and lower emissions.
-          </p>
-          <p className="text-sm text-white/70">
-            Smart trucks. Greener future.
-          </p>
+            <p className="mt-4 text-black/80 max-w-sm">
+              Intelligent logistics that optimizes shipments, reduces cost,
+              and lowers emissions.
+            </p>
+          </div>
         </div>
 
-        {/* LOGIN CARD */}
-        <div className="bg-white/20 backdrop-blur-xl rounded-3xl p-8 w-full max-w-md mx-auto shadow-2xl border border-white/30">
-
-          <h2 className="text-2xl font-semibold text-white text-center">
+        {/* RIGHT FORM */}
+        <div className="p-6 sm:p-10 lg:p-12 flex flex-col justify-center">
+          <h2 className="text-2xl font-semibold text-gray-900 text-center">
             Welcome back
           </h2>
 
-          <p className="mt-2 text-sm text-white/80 text-center">
-            Login to your Shipment account
+          <p className="mt-2 text-sm text-gray-500 text-center">
+            Login to your SHIPMENT account
           </p>
 
           {/* ERROR */}
           {error && (
-            <p className="mt-4 text-sm text-red-300 text-center">
+            <p className="mt-4 text-sm text-red-500 text-center">
               {error}
             </p>
           )}
 
           {/* FORM */}
-          <div className="mt-8 space-y-4">
-
+          <div ref={formRef} className="mt-8 space-y-5">
             <div>
-              <label className="text-xs text-white/80">Email</label>
+              <label className="text-xs font-medium text-gray-600">
+                Email
+              </label>
               <input
                 type="email"
                 name="email"
                 value={formData.email}
                 onChange={handleChange}
                 placeholder="Enter your email"
-                className="w-full mt-1 px-4 py-3 rounded-xl bg-white/90 text-sm focus:outline-none focus:ring-2 focus:ring-black"
+                className="
+                  w-full mt-1 px-4 py-3
+                  rounded-xl border
+                  text-sm
+                  focus:outline-none
+                  focus:ring-2 focus:ring-[#6EA8FE]
+                "
               />
             </div>
 
             <div>
-              <label className="text-xs text-white/80">Password</label>
+              <label className="text-xs font-medium text-gray-600">
+                Password
+              </label>
               <input
                 type="password"
                 name="password"
                 value={formData.password}
                 onChange={handleChange}
-                placeholder="****"
-                className="w-full mt-1 px-4 py-3 rounded-xl bg-white/90 text-sm focus:outline-none focus:ring-2 focus:ring-black"
+                placeholder="••••••••"
+                className="
+                  w-full mt-1 px-4 py-3
+                  rounded-xl border
+                  text-sm
+                  focus:outline-none
+                  focus:ring-2 focus:ring-[#6EA8FE]
+                "
               />
             </div>
 
             <button
               onClick={handleLogin}
               disabled={loading}
-              className="w-full bg-black text-white py-3 rounded-xl text-sm font-medium hover:bg-gray-900 transition disabled:opacity-60"
+              className="
+                w-full bg-black text-white
+                py-3 rounded-xl
+                text-sm font-medium
+                hover:bg-gray-900 transition
+                disabled:opacity-60
+              "
             >
               {loading ? "Signing in..." : "Sign In"}
             </button>
@@ -146,20 +203,27 @@ const Login = () => {
 
           {/* DIVIDER */}
           <div className="flex items-center my-6">
-            <div className="flex-1 h-px bg-white/30"></div>
-            <span className="px-3 text-xs text-white/70">OR</span>
-            <div className="flex-1 h-px bg-white/30"></div>
+            <div className="flex-1 h-px bg-gray-200"></div>
+            <span className="px-3 text-xs text-gray-400">OR</span>
+            <div className="flex-1 h-px bg-gray-200"></div>
           </div>
 
-          {/* GOOGLE LOGIN (future) */}
-          <button className="w-full flex items-center justify-center gap-2 bg-white/90 py-3 rounded-xl text-sm font-medium hover:bg-white transition">
+          {/* GOOGLE */}
+          <button
+            className="
+              w-full flex items-center justify-center gap-2
+              border rounded-xl py-3
+              text-sm font-medium
+              hover:bg-gray-50 transition
+            "
+          >
             <Chrome size={16} />
             Sign in with Google
           </button>
 
-          <p className="mt-6 text-xs text-center text-white/80">
-            New to Shipment?{" "}
-            <Link to="/register" className="underline font-medium">
+          <p className="mt-6 text-xs text-center text-gray-500">
+            New to SHIPMENT?{" "}
+            <Link to="/register" className="text-black font-medium hover:underline">
               Create an account
             </Link>
           </p>

@@ -1,66 +1,134 @@
-import { useEffect, useState } from "react";
-import BookingRow from "../../component/dealer/BookingRow";
+import { useEffect, useState, useCallback } from "react";
 import axios from "../../utils/axios";
+import BookingCard from "../../component/dealer/BookingCard";
+import { Search } from "lucide-react";
 
 const Bookings = () => {
   const [bookings, setBookings] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
 
-  const dummyBookings = [
-    {
-      _id: "bkg_201",
-      bookingType: "FULL_TRUCK",
-      status: "OPEN",
-      truckId: { truckNumber: "DL-01-AB-1234" },
-      shipments: [{ destination: "DELHI", volume: 8.5 }],
-      utilizationPercent: 75
-    },
-    {
-      _id: "bkg_202",
-      bookingType: "POOLING",
-      status: "IN_TRANSIT",
-      truckId: { truckNumber: "MH-02-CD-5678" },
-      shipments: [{ destination: "MUMBAI", volume: 6.2 }],
-      utilizationPercent: 82
+  /* ================= FETCH BOOKINGS ================= */
+  const fetchBookings = useCallback(async () => {
+    try {
+      setLoading(true);
+      const res = await axios.get("/bookings");
+      setBookings(res.data.data || []);
+    } catch (err) {
+      console.error("Failed to fetch bookings", err);
+    } finally {
+      setLoading(false);
     }
-  ];
-
-  useEffect(() => {
-    const fetchBookings = async () => {
-      try {
-        const res = await axios.get("/dealer/bookings");
-        if (res?.data?.data?.length) setBookings(res.data.data);
-        else setBookings(dummyBookings);
-      } catch (err) {
-        setBookings(dummyBookings);
-      }
-    };
-    fetchBookings();
   }, []);
 
-  return (
-    <>
-      <h1 className="text-2xl font-bold mb-6">Bookings</h1>
+  useEffect(() => {
+    fetchBookings();
+  }, [fetchBookings]);
 
-      <div className="bg-white rounded shadow overflow-x-auto">
-        <table className="w-full text-left">
-          <thead className="bg-gray-100 text-sm">
-            <tr>
-              <th className="px-3 py-2">ID</th>
-              <th className="px-3 py-2">Truck</th>
-              <th className="px-3 py-2">Type</th>
-              <th className="px-3 py-2">Shipments</th>
-              <th className="px-3 py-2">Utilization</th>
-              <th className="px-3 py-2">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {bookings.map(b => (
-              <BookingRow key={b._id} booking={b} />
-            ))}
-          </tbody>
-        </table>
+  /* ================= SEARCH FILTER ================= */
+  const filteredBookings = bookings.filter((b) => {
+    const bookingId = b._id.toLowerCase();
+    const truckNo = b.truckId?.truckNumber?.toLowerCase() || "";
+    const warehouseName =
+      b.shipments?.[0]?.warehouseId?.name?.toLowerCase() || "";
+
+    return (
+      bookingId.includes(search.toLowerCase()) ||
+      truckNo.includes(search.toLowerCase()) ||
+      warehouseName.includes(search.toLowerCase())
+    );
+  });
+
+  /* ================= SECTIONS ================= */
+  const openBookings = filteredBookings.filter(
+    (b) => b.status === "OPEN"
+  );
+
+  const historyBookings = filteredBookings.filter(
+    (b) => b.status !== "OPEN"
+  );
+
+  if (loading) {
+    return (
+      <p className="text-gray-500 text-lg">
+        Loading bookings...
+      </p>
+    );
+  }
+
+  return (
+    <div className="space-y-10 pt-20">
+
+      {/* ================= HEADER + SEARCH ================= */}
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <h1 className="text-3xl font-bold text-gray-900">
+          Dealer Bookings
+        </h1>
+
+        {/* SEARCH BAR */} 
+        <div className="relative w-full md:w-96 pt-15">
+          <Search className="w-4 h-4 absolute left-3 top-3.5 text-gray-400" />
+          <input
+            type="text"
+            placeholder="Search booking ID, truck, warehouse"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="
+              w-full pl-9 pr-4 py-2.5
+              text-[15px]
+              border border-gray-300 rounded-lg
+              focus:outline-none
+              focus:ring-2 focus:ring-[#3f89f9]
+            "
+          />
+        </div>
       </div>
-    </>
+
+      {/* ================= OPEN BOOKINGS ================= */}
+      <section>
+        <h2 className="text-xl font-semibold mb-4">
+          Incoming Requests
+        </h2>
+
+        {openBookings.length === 0 ? (
+          <p className="text-gray-500 text-base">
+            No new booking requests
+          </p>
+        ) : (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {openBookings.map((booking) => (
+              <BookingCard
+                key={booking._id}
+                booking={booking}
+                refresh={fetchBookings}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* ================= HISTORY ================= */}
+      <section>
+        <h2 className="text-xl font-semibold mb-4">
+          Booking History
+        </h2>
+
+        {historyBookings.length === 0 ? (
+          <p className="text-gray-500 text-base">
+            No previous bookings
+          </p>
+        ) : (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {historyBookings.map((booking) => (
+              <BookingCard
+                key={booking._id}
+                booking={booking}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
   );
 };
 

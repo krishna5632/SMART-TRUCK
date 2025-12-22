@@ -5,7 +5,9 @@ import {
   Leaf,
   IndianRupee,
   Gauge,
-  CheckCircle
+  CheckCircle,
+  MapPin,
+  Clock
 } from "lucide-react";
 import gsap from "gsap";
 
@@ -16,96 +18,97 @@ const OptimizeCard = ({
   onBooked
 }) => {
   const [loading, setLoading] = useState(false);
+  const [requested, setRequested] = useState(false); // ✅ NEW
   const cardsRef = useRef([]);
 
-  /* ================= GSAP ================= */
   useEffect(() => {
     gsap.fromTo(
       cardsRef.current,
       { opacity: 0, y: 25 },
-      {
-        opacity: 1,
-        y: 0,
-        duration: 0.5,
-        stagger: 0.1,
-        ease: "power2.out"
-      }
+      { opacity: 1, y: 0, duration: 0.5, stagger: 0.1 }
     );
   }, []);
 
-  /* ================= BOOK ================= */
   const book = async (type, id) => {
-    setLoading(true);
+    if (requested) return;
 
-    await axios.post(`/bookings/${shipmentId}`, {
-      optionType: type,
-      ...(type === "FULL_TRUCK"
-        ? { truckId: id }
-        : { bookingId: id })
-    });
+    try {
+      setLoading(true);
+      await axios.post(`/bookings/${shipmentId}`, {
+        optionType: type,
+        ...(type === "FULL_TRUCK"
+          ? { truckId: id }
+          : { bookingId: id })
+      });
 
-    onBooked();
+      setRequested(true); // ✅ mark as requested
+      onBooked && onBooked();
+    } catch (err) {
+      alert(err.response?.data?.message || "Booking failed");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  /* ================= CARD ================= */
   const JobStyleCard = ({
     best,
     title,
     badge,
-    price,
-    location,
-    onClick,
+    rate,
+    distanceKm,
+    totalCost,
     btnText,
+    onClick,
     children
   }) => (
     <div
-      className={`relative bg-white rounded-2xl p-5 border
-        shadow-sm hover:shadow-md transition
-        ${best ? "border-green-500" : "border-gray-200"}
-      `}
+      className={`relative bg-white rounded-2xl p-5 border shadow-sm
+      ${best ? "border-green-500" : "border-gray-200"}`}
+      ref={(el) => cardsRef.current.push(el)}
     >
-      {/* Top right badge */}
       {badge && (
-        <span className="absolute top-4 right-4 text-xs bg-gray-100 px-2 py-0.5 rounded-md">
+        <span className="absolute top-4 right-4 text-xs bg-gray-100 px-2 py-0.5 rounded">
           {badge}
         </span>
       )}
 
-      {/* Best */}
       {best && (
         <span className="absolute top-4 left-4 flex items-center gap-1 text-xs font-semibold text-green-600">
           <CheckCircle className="w-4 h-4" />
-          Best
+          Best Option
         </span>
       )}
 
-      {/* Title */}
-      <h3 className="mt-6 text-sm font-semibold text-gray-800">
-        {title}
-      </h3>
+      <h3 className="mt-6 text-sm font-semibold">{title}</h3>
 
-      {/* Meta */}
-      <p className="text-xs text-gray-500 mt-1">
-        {location}
+      <p className="flex items-center gap-1 text-xs text-gray-500 mt-1">
+        <MapPin className="w-3 h-3" />
+        Distance: {distanceKm} km
       </p>
 
-      {/* Details */}
       <div className="mt-4 space-y-2 text-sm text-gray-600">
+        <p className="flex items-center gap-2">
+          <IndianRupee className="w-4 h-4" />
+          Rate: ₹{rate} / km
+        </p>
         {children}
       </div>
 
-      {/* Footer */}
       <div className="mt-6 flex items-center justify-between">
-        <div className="text-sm font-semibold text-gray-800">
-          {price}
+        <div className="text-base font-bold flex items-center gap-1">
+          <IndianRupee className="w-4 h-4" />
+          {totalCost.toLocaleString()}
         </div>
 
         <button
-          disabled={loading}
+          disabled={loading || requested}
           onClick={onClick}
-          className="px-4 py-1.5 text-xs rounded-md bg-black text-white hover:bg-gray-800 transition"
+          className={`px-4 py-1.5 text-xs rounded text-white
+            ${requested
+              ? "bg-gray-400 cursor-not-allowed"
+              : "bg-black hover:bg-gray-900"}`}
         >
-          {btnText}
+          {requested ? "Requested" : btnText}
         </button>
       </div>
     </div>
@@ -114,41 +117,47 @@ const OptimizeCard = ({
   return (
     <div className="space-y-14">
 
+      {/* ✅ REQUEST INFO */}
+      {requested && (
+        <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 p-4 rounded-xl flex items-center gap-3">
+          <Clock className="w-5 h-5" />
+          <p className="text-sm font-medium">
+            Booking request sent. Waiting for dealer approval.
+          </p>
+        </div>
+      )}
+
       {/* ================= FULL TRUCK ================= */}
       {fullOptions.length > 0 && (
         <section>
-          <h2 className="text-lg font-semibold mb-6">
-            🚚 Full Truck Options
+          <h2 className="text-lg font-semibold mb-6 flex items-center gap-2">
+            <Truck className="w-5 h-5" />
+            Full Truck Options
           </h2>
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {fullOptions.map((opt, idx) => (
-              <div
+              <JobStyleCard
                 key={opt.truckId}
-                ref={(el) => el && cardsRef.current.push(el)}
+                best={idx === 0}
+                title={`Truck ${opt.truckNumber}`}
+                badge="Full Load"
+                rate={opt.costPerKm}
+                distanceKm={opt.distanceKm}
+                totalCost={opt.estimatedCost}
+                btnText="Book Full Truck"
+                onClick={() => book("FULL_TRUCK", opt.truckId)}
               >
-                <JobStyleCard
-                  best={idx === 0}
-                  title={`Truck ${opt.truckNumber}`}
-                  badge="Full Load"
-                  location="Warehouse → Destination"
-                  price={`₹${opt.costPerKm} / km`}
-                  btnText="Book Now"
-                  onClick={() =>
-                    book("FULL_TRUCK", opt.truckId)
-                  }
-                >
-                  <p className="flex items-center gap-2">
-                    <Gauge className="w-4 h-4" />
-                    Utilization: <b>{opt.utilization}%</b>
-                  </p>
+                <p className="flex items-center gap-2">
+                  <Gauge className="w-4 h-4" />
+                  Utilization: <b>{opt.utilization}%</b>
+                </p>
 
-                  <p className="flex items-center gap-2">
-                    <Leaf className="w-4 h-4 text-green-600" />
-                    CO₂: {opt.co2PerKm} g/km
-                  </p>
-                </JobStyleCard>
-              </div>
+                <p className="flex items-center gap-2">
+                  <Leaf className="w-4 h-4 text-green-600" />
+                  CO₂ Efficient
+                </p>
+              </JobStyleCard>
             ))}
           </div>
         </section>
@@ -163,33 +172,22 @@ const OptimizeCard = ({
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {pooledOptions.map((opt, idx) => (
-              <div
+              <JobStyleCard
                 key={opt.bookingId}
-                ref={(el) => el && cardsRef.current.push(el)}
+                best={idx === 0}
+                title={`Truck ${opt.truckNumber}`}
+                badge="Pooling"
+                rate={opt.costPerKm}
+                distanceKm={opt.distanceKm}
+                totalCost={opt.estimatedCost}
+                btnText="Join Pool"
+                onClick={() => book("POOLING", opt.bookingId)}
               >
-                <JobStyleCard
-                  best={idx === 0}
-                  title={`Truck ${opt.truckNumber}`}
-                  badge="Pooling"
-                  location="Shared Route"
-                  price={`₹${opt.costPerKm} / km`}
-                  btnText="Join Pool"
-                  onClick={() =>
-                    book("POOLING", opt.bookingId)
-                  }
-                >
-                  <p className="flex items-center gap-2">
-                    <Gauge className="w-4 h-4" />
-                    After Pooling:{" "}
-                    <b>{opt.utilizationAfterPooling}%</b>
-                  </p>
-
-                  <p className="flex items-center gap-2">
-                    <IndianRupee className="w-4 h-4" />
-                    Remaining: {opt.remainingVolume} m³
-                  </p>
-                </JobStyleCard>
-              </div>
+                <p className="flex items-center gap-2">
+                  <Gauge className="w-4 h-4" />
+                  After Pooling: <b>{opt.utilizationAfterPooling}%</b>
+                </p>
+              </JobStyleCard>
             ))}
           </div>
         </section>

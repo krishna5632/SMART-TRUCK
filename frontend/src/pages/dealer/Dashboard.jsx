@@ -1,209 +1,154 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  Search,
   Truck,
-  Fuel,
   Gauge,
-  Package,
-  MapPin,
   IndianRupee,
-  Activity
+  Activity,
+  Clock,
+  AlertTriangle
 } from "lucide-react";
+import axios from "../../utils/axios";
 import gsap from "gsap";
+import MetricsCard from "../../component/dealer/MetricsCard";
 
-import truckImg from "../../assets/truck.jpg";
-
-const Dashboard = () => {
+const DealerDashboard = () => {
   const pageRef = useRef(null);
+  const sectionsRef = useRef([]);
+  const [stats, setStats] = useState(null);
 
   useEffect(() => {
+    axios.get("/dealer/dashboard").then(res => {
+      setStats(res.data.data);
+    });
+
     gsap.fromTo(
       pageRef.current,
-      { opacity: 0, y: 16 },
-      { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" }
+      { opacity: 0 },
+      { opacity: 1, duration: 0.5 }
     );
   }, []);
+
+  if (!stats) {
+    return <p className="mt-20 text-center text-gray-500">Loading dashboard...</p>;
+  }
 
   return (
     <div
       ref={pageRef}
-      className="h-screen w-full bg-[#f7f8f5] flex overflow-hidden pt-10"
+      className="space-y-14 pt-20 px-6 bg-[#ffffff] min-h-screen"
     >
-      {/* ================= SIDEBAR ================= */}
-      <aside className="w-80 bg-white border-r px-4 py-5 space-y-4">
-        <div className="relative">
-          <Search className="w-4 h-4 absolute left-3 top-3 text-gray-400" />
-          <input
-            className="w-full pl-9 pr-3 py-2 rounded-lg border text-sm outline-none"
-            placeholder="Search truck"
-          />
+
+      {/* HEADER */}
+      <div>
+        <h1 className="text-3xl font-bold text-gray-900">
+          Dealer Overview
+        </h1>
+        <p className="text-sm text-gray-600 mt-1">
+          Fleet performance & operational snapshot
+        </p>
+      </div>
+
+      {/* KPI METRICS */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <MetricsCard
+          title="Total Trucks"
+          value={stats.totalTrucks}
+          icon={<Truck className="w-5 h-5" />}
+          color="blue"
+        />
+
+        <MetricsCard
+          title="Active Trips"
+          value={stats.activeTrips}
+          icon={<Gauge className="w-5 h-5" />}
+          color="emerald"
+        />
+
+        <MetricsCard
+          title="Completed Trips"
+          value={stats.completedTrips}
+          icon={<Activity className="w-5 h-5" />}
+          color="green"
+        />
+
+        <MetricsCard
+          title="Total Earnings"
+          value={`₹${stats.totalEarnings}`}
+          icon={<IndianRupee className="w-5 h-5" />}
+          color="amber"
+          subtitle="Lifetime earnings"
+        />
+      </div>
+
+      {/* SECONDARY GRID */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        {/* TODAY SUMMARY */}
+        <div className="bg-white rounded-2xl border p-6">
+          <h2 className="text-xl font-semibold text-gray-900 mb-4">
+            Today Summary
+          </h2>
+
+          <div className="space-y-3 text-sm text-gray-700">
+            <div className="flex justify-between">
+              <span>Trips Started</span>
+              <span className="font-semibold">{stats.todayTrips || 0}</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Trips Completed</span>
+              <span className="font-semibold">{stats.todayCompleted || 0}</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Earnings Today</span>
+              <span className="font-semibold text-amber-600">
+                ₹{stats.todayEarnings || 0}
+              </span>
+            </div>
+          </div>
         </div>
 
-        <VehicleItem active status="IN TRANSIT" />
-        <VehicleItem status="AVAILABLE" />
-        <VehicleItem status="MAINTENANCE" />
-      </aside>
+        {/* FLEET UTILIZATION */}
+        <div className="bg-white rounded-2xl border p-6">
+          <h2 className="text-xl font-semibold text-gray-900 mb-4">
+            Fleet Utilization
+          </h2>
 
-      {/* ================= MAIN ================= */}
-      <main className="flex-1 overflow-y-auto">
+          <p className="text-sm text-gray-600 mb-2">
+            Avg Utilization
+          </p>
 
-        {/* HEADER */}
-        <div className="px-8 pt-6">
-          <h1 className="text-2xl font-semibold text-gray-900">
-            Volvo FH16 — SDN-0278451
-          </h1>
-
-          <div className="mt-4 grid grid-cols-5 gap-5">
-            <TopMetric label="Load" value="18.5 T" icon={Package} />
-            <TopMetric label="Speed" value="75 km/h" icon={Gauge} />
-            <TopMetric label="Fuel Used" value="210 L" icon={Fuel} />
-            <TopMetric label="Trips" value="7" icon={Truck} />
-            <TopMetric
-              label="Earnings"
-              value="₹18,200"
-              icon={IndianRupee}
-              highlight
+          <div className="w-full h-3 bg-gray-200 rounded-full">
+            <div
+              className="h-3 bg-[#3f89f9] rounded-full"
+              style={{ width: `${stats.avgUtilization || 0}%` }}
             />
           </div>
+
+          <p className="text-sm font-semibold text-gray-900 mt-2">
+            {Math.round(stats.avgUtilization || 0)}%
+          </p>
         </div>
 
-        {/* TRUCK VISUAL */}
-        <div className="px-8 mt-6">
-          <div className="bg-white rounded-xl p-6 shadow-sm relative">
-            <img
-              src={truckImg}
-              alt="Truck"
-              className="w-full max-w-4xl mx-auto select-none"
-            />
+        {/* QUICK INSIGHTS */}
+        <div className="bg-white rounded-2xl border p-6">
+          <h2 className="text-xl font-semibold text-gray-900 mb-4">
+            Quick Insights
+          </h2>
 
-            <div className="absolute bottom-4 right-6 text-xs bg-black/80 text-white px-3 py-1 rounded">
-              Capacity Used: 78%
-            </div>
-
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <CargoOverlay />
-            </div>
+          <div className="space-y-3 text-sm text-gray-700">
+            <p className="flex items-center gap-2">
+              <Clock className="w-4 h-4 text-[#3f89f9]" />
+              Avg trip duration improving
+            </p>
+            <p className="flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-500" />
+              2 trucks under-utilized
+            </p>
           </div>
         </div>
-
-        {/* BOTTOM */}
-        <div className="px-8 py-6 grid grid-cols-3 gap-6">
-
-          {/* OPERATION */}
-          <div className="bg-white rounded-xl p-5 shadow-sm">
-            <h3 className="text-sm font-semibold mb-4">
-              Trip Details
-            </h3>
-            <DetailRow label="Route" value="Delhi → Jaipur" icon={MapPin} />
-            <DetailRow label="Distance" value="820 km" />
-            <DetailRow label="ETA" value="12h 40m" />
-            <DetailRow label="Status" value="On Time" />
-          </div>
-
-          {/* CARGO */}
-          <div className="bg-white rounded-xl p-5 shadow-sm">
-            <h3 className="text-sm font-semibold mb-4">
-              Cargo Summary
-            </h3>
-            <CargoRow id="CRG-096" weight="156 kg" status="Delivered" />
-            <CargoRow id="CRG-097" weight="420 kg" status="In Transit" />
-            <CargoRow id="CRG-098" weight="210 kg" status="Pending" />
-          </div>
-
-          {/* MAP */}
-          <div className="bg-white rounded-xl shadow-sm flex flex-col items-center justify-center text-gray-400">
-            <Activity className="w-6 h-6 mb-2" />
-            Live Map Tracking
-          </div>
-        </div>
-
-      </main>
-    </div>
-  );
-};
-
-export default Dashboard;
-
-/* ================= COMPONENTS ================= */
-
-const VehicleItem = ({ active, status }) => {
-  const statusColor = {
-    AVAILABLE: "bg-green-100 text-green-700",
-    "IN TRANSIT": "bg-blue-100 text-blue-700",
-    MAINTENANCE: "bg-red-100 text-red-700"
-  };
-
-  return (
-    <div
-      className={`border rounded-lg p-3 cursor-pointer transition
-        ${active ? "border-orange-400 bg-orange-50" : "hover:bg-gray-50"}`}
-    >
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Truck className="w-6 h-6 text-gray-600" />
-          <div>
-            <p className="text-sm font-medium">Volvo FH16</p>
-            <p className="text-xs text-gray-400">SDN-0278451</p>
-          </div>
-        </div>
-        <span
-          className={`text-xs px-2 py-0.5 rounded ${statusColor[status]}`}
-        >
-          {status}
-        </span>
       </div>
     </div>
   );
 };
 
-const TopMetric = ({ label, value, icon: Icon, highlight }) => (
-  <div
-    className={`rounded-xl p-4 shadow-sm flex items-center justify-between
-      ${highlight ? "bg-orange-50" : "bg-white"}`}
-  >
-    <div>
-      <p className="text-xs text-gray-500">{label}</p>
-      <p className="text-lg font-semibold">{value}</p>
-    </div>
-    <Icon className="w-6 h-6 text-orange-500" />
-  </div>
-);
-
-const CargoOverlay = () => (
-  <div className="grid grid-cols-6 gap-2 w-[60%]">
-    {Array.from({ length: 12 }).map((_, i) => (
-      <div
-        key={i}
-        className="h-10 border border-dashed rounded-md flex items-center justify-center"
-      >
-        <span className="w-2 h-2 bg-orange-400 rounded-full" />
-      </div>
-    ))}
-  </div>
-);
-
-const DetailRow = ({ label, value, icon: Icon }) => (
-  <div className="flex justify-between text-sm mb-3">
-    <span className="text-gray-500 flex items-center gap-1">
-      {Icon && <Icon className="w-4 h-4" />}
-      {label}
-    </span>
-    <span className="font-medium">{value}</span>
-  </div>
-);
-
-const CargoRow = ({ id, weight, status }) => {
-  const statusColor = {
-    Delivered: "text-green-600",
-    "In Transit": "text-blue-600",
-    Pending: "text-yellow-600"
-  };
-
-  return (
-    <div className="flex justify-between text-sm py-2 border-b last:border-0">
-      <span>{id}</span>
-      <span className="text-gray-500">{weight}</span>
-      <span className={statusColor[status]}>{status}</span>
-    </div>
-  );
-};
+export default DealerDashboard;

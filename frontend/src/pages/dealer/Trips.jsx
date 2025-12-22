@@ -1,35 +1,23 @@
 import { useEffect, useState } from "react";
-import TripCard from "../../component/dealer/TripCard.jsx";
+import TripCard from "../../component/dealer/TripCard";
 import axios from "../../utils/axios";
 
 const Trips = () => {
   const [bookings, setBookings] = useState([]);
-
-  const dummyBookings = [
-    {
-      _id: "bkg_201",
-      status: "OPEN",
-      truckId: { truckNumber: "DL-01-AB-1234" },
-      shipments: [{ destination: "DELHI", volume: 8.5 }]
-    },
-    {
-      _id: "bkg_202",
-      status: "IN_TRANSIT",
-      truckId: { truckNumber: "MH-02-CD-5678" },
-      shipments: [{ destination: "MUMBAI", volume: 6.2 }]
-    }
-  ];
+  const [loading, setLoading] = useState(true);
 
   const fetchTrips = async () => {
     try {
-      const res = await axios.get("/dealer/bookings");
-      setBookings(
-        (res?.data?.data || dummyBookings).filter(
-          (b) => b.status === "OPEN" || b.status === "IN_TRANSIT"
-        )
+      setLoading(true);
+      const res = await axios.get("/bookings");
+
+      const activeTrips = res.data.data.filter(
+        (b) => b.status === "OPEN" || b.status === "IN_TRANSIT"
       );
-    } catch (err) {
-      setBookings(dummyBookings.filter(b => b.status === "OPEN" || b.status === "IN_TRANSIT"));
+
+      setBookings(activeTrips);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -37,16 +25,33 @@ const Trips = () => {
     fetchTrips();
   }, []);
 
-  return (
-    <>
-      <h1 className="text-2xl font-bold mb-6">Trips</h1>
+  if (loading) {
+    return <p className="text-gray-500 text-lg">Loading trips...</p>;
+  }
 
-      <div className="grid md:grid-cols-2 gap-6">
-        {bookings.map(b => (
-          <TripCard key={b._id} booking={b} onUpdate={fetchTrips} />
-        ))}
-      </div>
-    </>
+  return (
+    <div className="space-y-8 pt-20">
+
+      <h1 className="text-3xl font-bold text-black">
+        Active Trips
+      </h1>
+
+      {bookings.length === 0 ? (
+        <p className="text-gray-500 text-base">
+          No active trips
+        </p>
+      ) : (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {bookings.map((booking) => (
+            <TripCard
+              key={booking._id}
+              booking={booking}
+              onUpdate={fetchTrips}
+            />
+          ))}
+        </div>
+      )}
+    </div>
   );
 };
 

@@ -26,9 +26,13 @@ const WarehouseNavbar = () => {
           {/* LINKS */}
           <div className="flex items-center gap-8 text-sm">
 
+            <NavLink to="/warehouse/dashboard" className={navClass}>
+              Dashboard
+            </NavLink>
             <NavLink to="/warehouse/shipments" className={navClass}>
               Shipments
             </NavLink>
+
 
             <NavLink to="/warehouse/bookings" className={navClass}>
               Bookings

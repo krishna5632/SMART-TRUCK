@@ -52,6 +52,17 @@ app.use("/api/optimize", optimizationRouter);
 import bookingRouter from './routes/booking.route.js'
 app.use("/api/bookings", bookingRouter);
 
+
+import dashboardRouter from "./routes/dashboard.route.js";
+
+app.use("/api/dashboard", dashboardRouter);
+
+import analyticsRouter from "./routes/analytics.route.js";
+app.use("/api/analytics", analyticsRouter);
+
+import dealerRouter from "./routes/dealer.route.js";
+app.use("/api/dealer", dealerRouter);
+
 export default app; 
  
 

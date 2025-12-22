@@ -7,7 +7,8 @@ const AddShipmentForm = ({ onClose, onCreated, initialData = null }) => {
     volume: "",
     boxes: "",
     destination: "",
-    deadline: ""
+    deadline: "",
+    description: "" // ✅ NEW
   });
 
   const [loading, setLoading] = useState(false);
@@ -23,7 +24,8 @@ const AddShipmentForm = ({ onClose, onCreated, initialData = null }) => {
         destination: initialData.destination || "",
         deadline: initialData.deadline
           ? initialData.deadline.slice(0, 10)
-          : ""
+          : "",
+        description: initialData.description || "" // ✅ NEW
       });
     }
   }, [initialData]);
@@ -52,14 +54,13 @@ const AddShipmentForm = ({ onClose, onCreated, initialData = null }) => {
         volume: Number(volume),
         boxes: Number(boxes),
         destination,
-        deadline: formData.deadline || undefined
+        deadline: formData.deadline || undefined,
+        description: formData.description // ✅ NEW
       };
 
       if (initialData?._id) {
-        // 🔄 UPDATE
         await axios.put(`/shipments/shipment/${initialData._id}`, payload);
       } else {
-        // ➕ CREATE
         await axios.post("/shipments", payload);
       }
 
@@ -105,6 +106,21 @@ const AddShipmentForm = ({ onClose, onCreated, initialData = null }) => {
               />
             </div>
           ))}
+        </div>
+
+        {/* ✅ DESCRIPTION BOX */}
+        <div>
+          <label className="block mb-1 font-medium">
+            Shipment Description
+          </label>
+          <textarea
+            name="description"
+            value={formData.description}
+            onChange={handleChange}
+            rows={4}
+            placeholder="Example: Fragile items, handle with care, stackable cartons..."
+            className="w-full px-4 py-2 border rounded-md resize-none focus:ring-2 focus:ring-blue-500"
+          />
         </div>
 
         <div>

@@ -1,7 +1,9 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import bgImage from "../assets/landing-bg.png";
+import gsap from "gsap";
 import api from "../utils/axios";
+
+import leftImage from "../assets/hero-truck.jpeg";
 
 const TRUCK_OPTIONS = [
   "MINI_TRUCK",
@@ -28,6 +30,9 @@ const SERVICE_AREA_OPTIONS = [
 const Register = () => {
   const navigate = useNavigate();
 
+  const cardRef = useRef(null);
+  const formRef = useRef(null);
+
   const [role, setRole] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -51,6 +56,28 @@ const Register = () => {
 
   const [showServiceDropdown, setShowServiceDropdown] = useState(false);
 
+  /* ================= GSAP ================= */
+  useEffect(() => {
+    gsap.fromTo(
+      cardRef.current,
+      { opacity: 0, y: 40, scale: 0.95 },
+      { opacity: 1, y: 0, scale: 1, duration: 0.9, ease: "power3.out" }
+    );
+
+    gsap.fromTo(
+      formRef.current.children,
+      { opacity: 0, y: 18 },
+      {
+        opacity: 1,
+        y: 0,
+        duration: 0.7,
+        stagger: 0.08,
+        delay: 0.25,
+        ease: "power2.out"
+      }
+    );
+  }, []);
+
   /* ================= SUBMIT ================= */
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -73,22 +100,14 @@ const Register = () => {
       formData.append("password", password);
       formData.append("role", role);
 
-      if (profilePhoto) {
-        formData.append("profilePhoto", profilePhoto);
-      }
+      if (profilePhoto) formData.append("profilePhoto", profilePhoto);
 
       if (role === "WAREHOUSE") {
         formData.append("warehouseDetails", JSON.stringify(warehouseDetails));
       }
 
       if (role === "DEALER") {
-        formData.append(
-          "dealerDetails",
-          JSON.stringify({
-            truckTypes: dealerDetails.truckTypes,
-            serviceAreas: dealerDetails.serviceAreas
-          })
-        );
+        formData.append("dealerDetails", JSON.stringify(dealerDetails));
       }
 
       await api.post("/user/register", formData);
@@ -101,196 +120,263 @@ const Register = () => {
   };
 
   return (
-    <div
-      className="min-h-screen bg-cover bg-center relative flex items-center pt-24"
-      style={{ backgroundImage: `url(${bgImage})` }}
-    >
-      <div className="absolute inset-0 bg-black/60"></div>
+    <div className="min-h-screen bg-[#fcfcfc] flex items-center justify-center px-6">
+      {/* CARD */}
+      <div
+        ref={cardRef}
+        className="
+          w-full max-w-6xl
+          bg-white
+          rounded-3xl
+          shadow-2xl
+          overflow-hidden
+          grid grid-cols-1 lg:grid-cols-2
+        "
+      >
+        {/* LEFT IMAGE */}
+        <div
+          className="hidden lg:flex relative bg-cover bg-center"
+          style={{ backgroundImage: `url(${leftImage})` }}
+        >
+          <div className="absolute inset-0 bg-gray-100/60" />
 
-      <div className="relative z-10 w-full max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 items-center gap-16">
+          <div className="relative z-10 flex flex-col justify-center items-center text-center px-14 text-black">
+            <h2 className="text-5xl font-bold leading-tight">
+              CREATE YOUR <br />
+              <span className="text-[#6EA8FE]">SHIPMENT</span> ACCOUNT
+            </h2>
 
-        {/* LEFT TEXT */}
-        <div className="hidden lg:block text-white">
-          <h1 className="text-5xl font-bold leading-tight mb-6">
-            JOIN SHIPMENT <br /> SHIP SMARTER
-          </h1>
-          <p className="text-lg text-gray-200 max-w-md">
-            Register as a warehouse or dealer and optimize logistics with
-            intelligent truck matching.
-          </p>
+            <p className="mt-6 text-lg text-white/90 max-w-md">
+              Register as a warehouse or dealer and optimize logistics with
+              intelligent truck matching.
+            </p>
+          </div>
         </div>
 
-        {/* REGISTER CARD */}
-        <div className="flex justify-center lg:justify-end">
-          <div className="w-full max-w-[420px] bg-white/25 backdrop-blur-xl rounded-2xl p-6 shadow-2xl text-white">
+        {/* FORM */}
+        <div className="p-10 lg:p-14 flex flex-col justify-center">
+          <h2 className="text-3xl font-semibold text-gray-900 text-center">
+            Create Account
+          </h2>
 
-            <h2 className="text-2xl font-bold text-center mb-5">Register</h2>
+          <p className="mt-3 text-base text-gray-500 text-center">
+            Register as Warehouse or Dealer
+          </p>
 
-            {error && (
-              <p className="text-sm text-red-400 text-center mb-2">{error}</p>
-            )}
+          {error && (
+            <p className="mt-5 text-sm text-red-500 text-center">{error}</p>
+          )}
 
-            <form className="space-y-3" onSubmit={handleSubmit}>
-
+          <form
+            ref={formRef}
+            onSubmit={handleSubmit}
+            className="mt-10 space-y-6"
+          >
+            {/* NAME + EMAIL */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 ">
               <input
-                className="w-full px-4 py-2.5 rounded-lg text-black text-sm outline-none"
-                placeholder="Username"
+                placeholder="Full Name"
+                className="input-lg
+                 w-full mt-1 px-4 py-3
+                  rounded-xl border
+                  text-sm
+                  focus:outline-none
+                  focus:ring-2 focus:ring-[#6EA8FE]
+                "
                 onChange={(e) => setName(e.target.value)}
               />
-
               <input
-                className="w-full px-4 py-2.5 rounded-lg text-black text-sm outline-none"
-                placeholder="Email"
+                placeholder="Email Address"
+                className="input-lg
+                 w-full mt-1 px-4 py-3
+                  rounded-xl border
+                  text-sm
+                  focus:outline-none
+                  focus:ring-2 focus:ring-[#6EA8FE]
+                "
                 onChange={(e) => setEmail(e.target.value)}
               />
+            </div>
 
-              <select
-                value={role}
-                onChange={(e) => setRole(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-lg text-black text-sm outline-none"
-              >
-                <option value="">Select Role</option>
-                <option value="WAREHOUSE">Warehouse</option>
-                <option value="DEALER">Dealer</option>
-              </select>
+            {/* ROLE */}
+            <select
+              value={role}
+              onChange={(e) => setRole(e.target.value)}
+              className="input-lg 
+               w-full mt-1 px-4 py-3
+                  rounded-xl border
+                  text-sm
+                  focus:outline-none
+                  focus:ring-2 focus:ring-[#6EA8FE]
+              "
+            >
+              <option value="">Select Role</option>
+              <option value="WAREHOUSE">Warehouse</option>
+              <option value="DEALER">Dealer</option>
+            </select>
 
-              {/* ✅ WAREHOUSE FIELDS (FIXED) */}
-              {role === "WAREHOUSE" && (
-                <>
-                  <input
-                    placeholder="Company Name"
-                    className="w-full px-4 py-2.5 rounded-lg text-black text-sm outline-none"
-                    onChange={(e) =>
-                      setWarehouseDetails({
-                        ...warehouseDetails,
-                        companyName: e.target.value
-                      })
-                    }
-                  />
+            {/* WAREHOUSE */}
+            {role === "WAREHOUSE" && (
+              <div className="space-y-5">
+                <input
+                  placeholder="Company Name"
+                  className="input-lg
+                   w-full mt-1 px-4 py-3
+                  rounded-xl border
+                  text-sm
+                  focus:outline-none
+                  focus:ring-2 focus:ring-[#6EA8FE]
+                  "
+                  onChange={(e) =>
+                    setWarehouseDetails({
+                      ...warehouseDetails,
+                      companyName: e.target.value
+                    })
+                  }
+                />
+                <input
+                  placeholder="Manager Name"
+                  className="input-lg
+                   w-full mt-1 px-4 py-3
+                  rounded-xl border
+                  text-sm
+                  focus:outline-none
+                  focus:ring-2 focus:ring-[#6EA8FE]
+                  "
+                  onChange={(e) =>
+                    setWarehouseDetails({
+                      ...warehouseDetails,
+                      managerName: e.target.value
+                    })
+                  }
+                />
+                <input
+                  placeholder="Warehouse Location"
+                  className="input-lg
+                   w-full mt-1 px-4 py-3
+                  rounded-xl border
+                  text-sm
+                  focus:outline-none
+                  focus:ring-2 focus:ring-[#6EA8FE]
+                  "
+                  onChange={(e) =>
+                    setWarehouseDetails({
+                      ...warehouseDetails,
+                      location: e.target.value
+                    })
+                  }
+                />
+              </div>
+            )}
 
-                  <input
-                    placeholder="Manager Name"
-                    className="w-full px-4 py-2.5 rounded-lg text-black text-sm outline-none"
-                    onChange={(e) =>
-                      setWarehouseDetails({
-                        ...warehouseDetails,
-                        managerName: e.target.value
-                      })
-                    }
-                  />
+            {/* DEALER */}
+            {role === "DEALER" && (
+              <>
+                <div className="grid grid-cols-2 gap-3 text-sm">
+                  {TRUCK_OPTIONS.map((truck) => (
+                    <label key={truck} className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={dealerDetails.truckTypes.includes(truck)}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setDealerDetails((prev) => ({
+                            ...prev,
+                            truckTypes: checked
+                              ? [...prev.truckTypes, truck]
+                              : prev.truckTypes.filter(t => t !== truck)
+                          }));
+                        }}
+                      />
+                      {truck.replace("_", " ")}
+                    </label>
+                  ))}
+                </div>
 
-                  <input
-                    placeholder="City / State"
-                    className="w-full px-4 py-2.5 rounded-lg text-black text-sm outline-none"
-                    onChange={(e) =>
-                      setWarehouseDetails({
-                        ...warehouseDetails,
-                        location: e.target.value
-                      })
-                    }
-                  />
-                </>
-              )}
+                <button
+                  type="button"
+                  onClick={() => setShowServiceDropdown(!showServiceDropdown)}
+                  className="input-lg text-left"
+                >
+                  {dealerDetails.serviceAreas.length
+                    ? dealerDetails.serviceAreas.join(", ")
+                    : "Select Service Areas"}
+                </button>
 
-              {/* DEALER FIELDS */}
-              {role === "DEALER" && (
-                <>
-                  <div className="grid grid-cols-2 gap-2 text-sm">
-                    {TRUCK_OPTIONS.map((truck) => (
-                      <label key={truck} className="flex items-center gap-2">
+                {showServiceDropdown && (
+                  <div className="border rounded-2xl p-4 max-h-44 overflow-y-auto">
+                    {SERVICE_AREA_OPTIONS.map((area) => (
+                      <label key={area} className="flex gap-2 text-sm">
                         <input
                           type="checkbox"
-                          checked={dealerDetails.truckTypes.includes(truck)}
+                          checked={dealerDetails.serviceAreas.includes(area)}
                           onChange={(e) => {
                             const checked = e.target.checked;
                             setDealerDetails((prev) => ({
                               ...prev,
-                              truckTypes: checked
-                                ? [...prev.truckTypes, truck]
-                                : prev.truckTypes.filter(t => t !== truck)
+                              serviceAreas: checked
+                                ? [...prev.serviceAreas, area]
+                                : prev.serviceAreas.filter(a => a !== area)
                             }));
                           }}
                         />
-                        {truck.replace("_", " ")}
+                        {area}
                       </label>
                     ))}
                   </div>
+                )}
+              </>
+            )}
 
-                  <div className="relative">
-                    <button
-                      type="button"
-                      onClick={() => setShowServiceDropdown(!showServiceDropdown)}
-                      className="w-full px-4 py-2.5 rounded-lg text-black text-sm outline-none bg-white text-left"
-                    >
-                      {dealerDetails.serviceAreas.length > 0
-                        ? dealerDetails.serviceAreas.join(", ")
-                        : "Select Service Areas"}
-                    </button>
-
-                    {showServiceDropdown && (
-                      <div className="absolute z-20 mt-1 w-full bg-white rounded-lg shadow-lg p-3 text-black max-h-40 overflow-y-auto">
-                        {SERVICE_AREA_OPTIONS.map((area) => (
-                          <label key={area} className="flex items-center gap-2 text-sm mb-1">
-                            <input
-                              type="checkbox"
-                              checked={dealerDetails.serviceAreas.includes(area)}
-                              onChange={(e) => {
-                                const checked = e.target.checked;
-                                setDealerDetails((prev) => ({
-                                  ...prev,
-                                  serviceAreas: checked
-                                    ? [...prev.serviceAreas, area]
-                                    : prev.serviceAreas.filter(a => a !== area)
-                                }));
-                              }}
-                            />
-                            {area}
-                          </label>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </>
-              )}
-
-              <div className="grid grid-cols-2 gap-3">
-                <input
-                  type="password"
-                  placeholder="Password"
-                  className="w-full px-4 py-2.5 rounded-lg text-black text-sm outline-none"
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-                <input
-                  type="password"
-                  placeholder="Confirm"
-                  className="w-full px-4 py-2.5 rounded-lg text-black text-sm outline-none"
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                />
-              </div>
-
+            {/* PASSWORDS */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <input
-                type="file"
-                onChange={(e) => setProfilePhoto(e.target.files[0])}
-                className="w-full text-sm text-white file:bg-white file:text-black file:border-0 file:px-3 file:py-1.5 file:rounded-md"
+                type="password"
+                placeholder="Password"
+                className="input-lg
+                 w-full mt-1 px-4 py-3
+                  rounded-xl border
+                  text-sm
+                  focus:outline-none
+                  focus:ring-2 focus:ring-[#6EA8FE]
+                "
+                onChange={(e) => setPassword(e.target.value)}
               />
+              <input
+                type="password"
+                placeholder="Confirm Password"
+                className="input-lg
+                 w-full mt-1 px-4 py-3
+                  rounded-xl border
+                  text-sm
+                  focus:outline-none
+                  focus:ring-2 focus:ring-[#6EA8FE]
+                "
+                onChange={(e) => setConfirmPassword(e.target.value)}
+              />
+            </div>
 
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full mt-3 bg-black hover:bg-gray-900 text-white font-semibold py-2.5 rounded-lg transition"
-              >
-                {loading ? "Registering..." : "Register"}
-              </button>
-            </form>
+            <input
+              type="file"
+              onChange={(e) => setProfilePhoto(e.target.files[0])}
+              className="text-sm"
+            />
 
-            <p className="text-sm text-center text-gray-200 mt-5">
-              Already have an account?{" "}
-              <Link to="/login" className="text-black font-semibold">
-                Sign In
-              </Link>
-            </p>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full bg-black text-white py-4 rounded-xl text-base font-semibold hover:bg-gray-900 transition disabled:opacity-60"
+            >
+              {loading ? "Registering..." : "Create Account"}
+            </button>
+          </form>
 
-          </div>
+          <p className="mt-8 text-sm text-center text-gray-500">
+            Already have an account?{" "}
+            <Link to="/login" className="text-black font-medium hover:underline">
+              Login
+            </Link>
+          </p>
         </div>
       </div>
     </div>

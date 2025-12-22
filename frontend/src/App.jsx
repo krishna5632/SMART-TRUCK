@@ -17,7 +17,7 @@ import DealerLayout from "./layout/DealerLayout";
 import WarehouseDashboard from "./pages/warehouse/Dashboard";
 import Shipments from "./pages/warehouse/Shipments";
 import AddShipment from "./pages/warehouse/AddShipment";
-import ShipmentDetails from "./pages/warehouse/ShipmentDetails";
+
 import OptimizeShipment from "./pages/warehouse/OptimizeShipment";
 import WarehouseBookings from "./pages/warehouse/Bookings";
 import WarehouseAnalytics from "./pages/warehouse/Analytics";
@@ -50,7 +50,7 @@ function App() {
           <Route path="dashboard" element={<WarehouseDashboard />} />
           <Route path="shipments" element={<Shipments />} />
           <Route path="shipments/add" element={<AddShipment />} />
-          <Route path="shipments/:id" element={<ShipmentDetails />} />
+          {/* <Route path="shipments/:id" element={<ShipmentDetails />} /> */}
           <Route path="optimize/:id" element={<OptimizeShipment />} />
           <Route path="bookings" element={<WarehouseBookings />} />
           <Route path="analytics" element={<WarehouseAnalytics />} />
