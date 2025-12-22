@@ -12,7 +12,7 @@ const router = Router();
 
 
 router.route('/register').post(
-    profileUpload.single('avatar'), 
+    profileUpload.single('profilePhoto'),
     registerUser
 );
 

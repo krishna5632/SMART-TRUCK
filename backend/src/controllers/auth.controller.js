@@ -23,6 +23,7 @@ const registerUser = asyncHandler(async (req, res) => {
   const {
     name,
     email,
+    phone,
     password,
     role,
     warehouseDetails,
@@ -50,8 +51,30 @@ const registerUser = asyncHandler(async (req, res) => {
     parsedDealerDetails = undefined;
   }
 
+  // Normalize dealerDetails: accept JSON strings, comma-separated lists or arrays
+  if (parsedDealerDetails) {
+    // truckTypes may come as CSV string
+    if (parsedDealerDetails.truckTypes && typeof parsedDealerDetails.truckTypes === "string") {
+      parsedDealerDetails.truckTypes = parsedDealerDetails.truckTypes
+        .split(/\s*,\s*/)
+        .filter(Boolean);
+    }
+
+    // serviceAreas may come as CSV string
+    if (parsedDealerDetails.serviceAreas && typeof parsedDealerDetails.serviceAreas === "string") {
+      parsedDealerDetails.serviceAreas = parsedDealerDetails.serviceAreas
+        .split(/\s*,\s*/)
+        .map((s) => s.trim().toUpperCase())
+        .filter(Boolean);
+    }
+  }
+
   if (!name || !email || !password || !role) {
     throw new ApiError(400, "All required fields must be provided");
+  }
+
+  if (!phone) {
+    throw new ApiError(400, "Phone number is required");
   }
 
   // role-based validation
@@ -74,8 +97,11 @@ const registerUser = asyncHandler(async (req, res) => {
     }
   }
 
-  const userExists = await User.findOne({ email });
+  const userExists = await User.findOne({ $or: [{ email }, { phone }] });
   if (userExists) {
+    // give a clearer message when phone/email already used
+    if (userExists.email === email) throw new ApiError(409, "Email already in use");
+    if (userExists.phone === phone) throw new ApiError(409, "Phone already in use");
     throw new ApiError(409, "User already exists");
   }
 
@@ -94,6 +120,7 @@ const registerUser = asyncHandler(async (req, res) => {
   const user = await User.create({
     name,
     email,
+    phone,
     password,
     role,
     profilePhoto: profilePhotoUrl,

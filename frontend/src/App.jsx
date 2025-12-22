@@ -1,4 +1,8 @@
 import { Routes, Route } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useDispatch } from "react-redux";
+import axios from "./utils/axios";
+import { loginSuccess } from "./component/context/authSlice";
 
 /* Common */
 import NavbarSwitcher from "./component/common/NavbarSwitcher";
@@ -31,6 +35,26 @@ import Trips from "./pages/dealer/Trips";
 import DealerAnalytics from "./pages/dealer/Analytics";
 
 function App() {
+  const dispatch = useDispatch();
+  const [authChecked, setAuthChecked] = useState(false);
+
+  useEffect(() => {
+    const checkAuth = async () => {
+      try {
+        const res = await axios.get("/user/current-user");
+        const user = res.data.data;
+        if (user) dispatch(loginSuccess(user));
+      } catch (err) {
+        // not logged in or token expired — ignore
+      } finally {
+        setAuthChecked(true);
+      }
+    };
+
+    checkAuth();
+  }, [dispatch]);
+
+  if (!authChecked) return null;
   return (
     <>
       {/* Navbar switches automatically */}

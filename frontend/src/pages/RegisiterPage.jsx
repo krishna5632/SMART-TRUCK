@@ -36,6 +36,7 @@ const Register = () => {
   const [role, setRole] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [profilePhoto, setProfilePhoto] = useState(null);
@@ -87,8 +88,23 @@ const Register = () => {
       return setError("Please fill all required fields");
     }
 
+    if (!phone) return setError("Please provide a phone number");
+
     if (password !== confirmPassword) {
       return setError("Passwords do not match");
+    }
+
+    // Client-side role-specific validation to avoid server 400
+    if (role === "WAREHOUSE") {
+      if (!warehouseDetails.companyName || !warehouseDetails.managerName || !warehouseDetails.location) {
+        return setError("Please complete warehouse details");
+      }
+    }
+
+    if (role === "DEALER") {
+      if (!dealerDetails.truckTypes?.length || !dealerDetails.serviceAreas?.length) {
+        return setError("Please select at least one truck type and one service area");
+      }
     }
 
     try {
@@ -97,6 +113,7 @@ const Register = () => {
       const formData = new FormData();
       formData.append("name", name);
       formData.append("email", email);
+      formData.append("phone", phone);
       formData.append("password", password);
       formData.append("role", role);
 
@@ -172,8 +189,8 @@ const Register = () => {
             onSubmit={handleSubmit}
             className="mt-10 space-y-6"
           >
-            {/* NAME + EMAIL */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 ">
+            {/* NAME + EMAIL + PHONE */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 ">
               <input
                 placeholder="Full Name"
                 className="input-lg
@@ -184,6 +201,7 @@ const Register = () => {
                   focus:ring-2 focus:ring-[#6EA8FE]
                 "
                 onChange={(e) => setName(e.target.value)}
+                value={name}
               />
               <input
                 placeholder="Email Address"
@@ -195,6 +213,19 @@ const Register = () => {
                   focus:ring-2 focus:ring-[#6EA8FE]
                 "
                 onChange={(e) => setEmail(e.target.value)}
+                value={email}
+              />
+              <input
+                placeholder="Phone (10 digits)"
+                className="input-lg
+                 w-full mt-1 px-4 py-3
+                  rounded-xl border
+                  text-sm
+                  focus:outline-none
+                  focus:ring-2 focus:ring-[#6EA8FE]
+                "
+                onChange={(e) => setPhone(e.target.value)}
+                value={phone}
               />
             </div>
 
